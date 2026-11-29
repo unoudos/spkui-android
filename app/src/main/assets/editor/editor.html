@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Editor</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1e2127;color:#d7dae0;font:14px system-ui,sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%}
+#bar{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#282c34}
+#files{flex:1;min-width:0;font:inherit;font-weight:600;color:#d7dae0;background:#3a3f4b;border:0;border-radius:6px;padding:7px 4px}
+#new{display:none;gap:6px;padding:6px 8px;background:#21252b;align-items:center}
+#new input{flex:1;min-width:0;font:14px ui-monospace,monospace;color:#fff;background:#1e2127;border:1px solid #4b5263;border-radius:6px;padding:7px}
+#new small{display:block;color:#7f848e;padding:0 8px 6px;background:#21252b}
+#state{font-size:12px;color:#7f848e}
+button{font:inherit;color:#d7dae0;background:#3a3f4b;border:0;border-radius:6px;padding:7px 10px;min-width:38px}
+button:active{background:#4b5263}
+#run{background:#2e7d32;color:#fff;font-weight:600}
+#editor{flex:1;min-height:0}
+#errs{display:none;max-height:28%;overflow:auto;background:#2b1d1d;color:#ffb4b4;border-top:1px solid #5a2d2d;font:12px ui-monospace,monospace}
+#errs div{padding:5px 10px;border-bottom:1px solid #3d2626}
+#errs .ln{color:#ff8f8f;font-weight:700;margin-right:6px}
+#keys{display:flex;gap:4px;padding:5px 6px;overflow-x:auto;background:#282c34;-webkit-overflow-scrolling:touch}
+#keys button{padding:8px 0;min-width:40px;font-family:ui-monospace,monospace;font-size:16px}
+/* aspecto antiguo (Older): fondo azul, texto claro, fuente monoespaciada, colores estilo EGA */
+body.basic,body.basic #app{background:#0000aa;color:#c0c0c0}
+body.basic #bar,body.basic #keys{background:#aaaaaa;color:#0000aa}
+body.basic #files{background:#0000aa;color:#ffff55;border-radius:0;font-family:ui-monospace,monospace}
+body.basic button{background:#0000aa;color:#ffff55;border-radius:0;font-family:ui-monospace,monospace}
+body.basic #run{background:#00aa00;color:#fff}
+body.basic #state{color:#000055}
+body.basic{--hl-kw:#ffff55;--hl-cm:#55ff55;--hl-st:#55ffff;--hl-nu:#ff55ff;--hl-ty:#ff5555;--hl-df:#ffffff;--hl-sd:#ffaa00;--hl-op:#aaaaaa;--hl-cl:#ffffff;--hl-pr:#00aaaa}
+body.basic #editor .cm-editor{color:#aaaaaa}
+body.basic #editor .cm-editor,body.basic #editor .cm-scroller{background:#0000aa;font-family:ui-monospace,Consolas,monospace;font-size:16px;line-height:1.35}
+body.basic #editor .cm-gutters{background:#0000aa;color:#5555ff;border:0;font-size:16px;line-height:1.35}
+body.basic #editor .cm-gutters *{color:#5555ff !important}
+body.basic #editor .cm-activeLine,body.basic #editor .cm-activeLineGutter{background:#0000cc}
+body.basic #editor .cm-cursor{border-left:.6em solid #ffff55 !important;opacity:.8}
+body.basic #editor .cm-selectionBackground{background:#aaaaaa !important}
+</style></head>
+<body><div id="app">
+<div id="bar"><select id="files" title="__TITLE__"></select><button id="add">＋</button><button id="del">🗑</button><span id="state"></span>
+<button id="basic" title="Aspecto antiguo">Older</button><button id="undo">↶</button><button id="redo">↷</button><button id="run">▶ Run</button></div>
+<div id="new"><input id="newname" placeholder="libs/milib.spk" autocapitalize="off" autocomplete="off" spellcheck="false"><button id="newok">Crear</button><button id="newno">✕</button></div>
+<div id="editor"></div>
+<div id="errs"></div>
+<div id="keys"></div>
+</div>
+<script src="/__editor.js"></script>
+<script src="/__ts-strip.js"></script>
+<script src="/__web-shim.js"></script>
+<script src="/__sporkc.web.js"></script>
+<script>
+(function () {
+  var ENTRY = "__ENTRY_JS__";
+  var FILE = ENTRY;                       // archivo abierto en el editor
+  var q = function () { return '?f=' + encodeURIComponent(FILE); };
+  var $ = function (id) { return document.getElementById(id); };
+  var stateEl = $('state'), errsEl = $('errs');
+  var ed = null, saveT = 0, checkT = 0, saved = true, current = '';
+
+  function setState(s) { stateEl.textContent = s; }
+  function save() {
+    clearTimeout(saveT);
+    return fetch('/__save' + q(), { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: ed.text() })
+      .then(function () { saved = true; setState('guardado'); }, function () { setState('error al guardar'); });
+  }
+  window.__flush = function () { if (ed && !saved) save(); };
+
+  // ── comprobación (sintaxis con línea + compilación completa) ──
+  function xhr(op, root, path, binary) {
+    var x = new XMLHttpRequest();
+    x.open('GET', '/__fs/' + root + '/' + path.split('/').map(encodeURIComponent).join('/') + '?op=' + op, false);
+    if (binary) x.overrideMimeType('text/plain; charset=x-user-defined');
+    x.send(); return x;
+  }
+  function isCur(s) { return FILE.indexOf('~libs/') === 0 ? (s.root === 'spork' && s.path === 'libs/' + FILE.slice(6)) : (s.root === 'app' && s.path === FILE); }
+  function split(p) { var m = /^\/(app|spork)(\/(.*))?$/.exec(String(p).replace(/\/+/g, '/')); return m ? { root: m[1], path: m[3] || '' } : null; }
+  var host = {
+    cwd: '/app', sporkDir: '/spork', env: { VSPK_PLATFORM: 'android' },
+    stat: function (p) { var s = split(p); if (!s) return null; if (isCur(s)) return { isFile: true, isDir: false, size: current.length, mtimeMs: Date.now() }; var x = xhr('stat', s.root, s.path); return x.status === 200 ? JSON.parse(x.responseText) : null; },
+    readDir: function (p) { var s = split(p); if (!s) return null; var x = xhr('ls', s.root, s.path); return x.status === 200 ? JSON.parse(x.responseText) : null; },
+    readText: function (p) { var s = split(p); if (!s) return null; if (isCur(s)) return current; var x = xhr('read', s.root, s.path); return x.status === 200 ? x.responseText : null; },
+    readBytes: function (p) { var s = split(p); if (!s) return null; if (isCur(s)) return new TextEncoder().encode(current); var x = xhr('read', s.root, s.path, true); if (x.status !== 200) return null; var t = x.responseText, u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i) & 255; return u; },
+    stdout: function () {}, stderr: function () {}
+  };
+  var compP = null;
+  function compiler() { return compP || (compP = __sporkShim.createCompiler(host, __sporkc_factory)); }
+  var ANSI = /\x1b\[[0-9;]*m/g;
+
+  function showErrors(list) {
+    errsEl.innerHTML = '';
+    list.forEach(function (e) {
+      var d = document.createElement('div');
+      if (e.line) { var s = document.createElement('span'); s.className = 'ln'; s.textContent = 'línea ' + e.line; d.appendChild(s); }
+      d.appendChild(document.createTextNode(e.message));
+      if (e.line) d.onclick = function () { ed.gotoLine(e.line); };
+      errsEl.appendChild(d);
+    });
+    errsEl.style.display = list.length ? 'block' : 'none';
+    ed.setErrors(list);
+  }
+  var seq = 0;
+  function check() {
+    var my = ++seq, text = ed.text(); current = text;
+    if (/\.html?$/i.test(FILE)) { showErrors([]); return; }   // un .html con <script type="text/spork"> se ejecuta tal cual: no hay nada que compilar aqui
+    compiler().then(function (c) {
+      var list = [];
+      if (/\.htx$/i.test(FILE) && c.api.parseScript) {
+        try { (c.api.parseScript(text).errors || []).forEach(function (raw) {
+          var m = /line (\d+)/.exec(raw); list.push({ line: m ? +m[1] : 0, message: String(raw).replace(/\s*\(line \d+[^)]*\)|\s*at line \d+/, '') });
+        }); } catch (e) {}
+      }
+      return c.compileVisual('/app/' + ENTRY).then(function (r) {
+        if (!r.ok) (r.errors || []).forEach(function (m) {
+          m = String(m).replace(ANSI, ''); var mm = /(?:línea|line)\s+(\d+)/i.exec(m);
+          list.push({ line: mm ? +mm[1] : 0, message: m });
+        });
+        return list;
+      }, function (e) { list.push({ line: 0, message: String(e && e.message || e) }); return list; });
+    }).then(function (list) { if (my === seq) showErrors(list); }, function (e) { if (my === seq) showErrors([{ line: 0, message: String(e && e.message || e) }]); });
+  }
+
+  // en un HTML con <script type="text/spork">: el cursor empieza dentro del bloque Spork
+  function goSpork() {
+    var t = ed.text(), m = /<script[^>]*type=["']text\/spork["'][^>]*>\r?\n?/i.exec(t);
+    if (!m) return;
+    var pos = m.index + m[0].length, c = /^# Aqui va tu codigo Spork[^\n]*\n/.exec(t.slice(pos));
+    if (c) pos += c[0].length;
+    ed.view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
+  }
+  function onChange() {
+    saved = false; setState('…');
+    clearTimeout(saveT); saveT = setTimeout(save, 500);
+    clearTimeout(checkT); checkT = setTimeout(check, 700);
+  }
+
+  function open(f) {
+    var before = ed && !saved ? save() : Promise.resolve();
+    return before.then(function () {
+      FILE = f;
+      return fetch('/__src' + q()).then(function (r) { return r.ok ? r.text() : ''; });
+    }).then(function (doc) {
+      current = doc; saved = true;
+      if (ed) ed.view.destroy();
+      ed = __createEditor({ parent: $('editor'), doc: doc, onChange: onChange, html: /\.html?$/i.test(f) });
+      if (/\.html?$/i.test(f)) goSpork();
+      $('files').value = FILE; $('del').style.display = FILE === ENTRY ? 'none' : '';
+      setState(''); check();
+    });
+  }
+  function listFiles() {
+    return fetch('/__files').then(function (r) { return r.json(); }).then(function (l) {
+      var sel = $('files'); sel.innerHTML = '';
+      l.forEach(function (f) { var o = document.createElement('option'); o.value = f; o.textContent = f.indexOf('~libs/') === 0 ? '📚 ' + f.slice(6) : f; sel.appendChild(o); });
+      sel.value = FILE;
+    });
+  }
+  $('files').onchange = function () { open($('files').value); };
+  listFiles().then(function () { return open(ENTRY); });
+
+  // nuevo archivo: "libs/x.spk" (de esta app), "assets/x.js" (JS para import "js=x.js"), "~libs/x.spk" (compartida)
+  var TPL = { spk: '# librería Spork — úsala con: import "NOMBRE"\n\ndef hola(nombre) {\n  "Hola, " + nombre + "!"\n}\n', js: '// úsalo con: import "js=NOMBRE.js"\n\nfunction doble(x) { return x * 2; }\n' };
+  $('add').onclick = function () { $('new').style.display = 'flex'; $('newname').value = ''; $('newname').focus(); };
+  $('newno').onclick = function () { $('new').style.display = 'none'; };
+  $('newok').onclick = function () {
+    var n = $('newname').value.trim().replace(/^\/+/, ''); if (!n) return;
+    if (!/\.[a-z]+$/i.test(n)) n += '.spk';
+    var ext = n.split('.').pop().toLowerCase(), base = n.split('/').pop().replace(/\.[^.]+$/, '');
+    var before = ed && !saved ? save() : Promise.resolve();
+    before.then(function () {
+      return fetch('/__save?f=' + encodeURIComponent(n), { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: (TPL[ext] || '').replace(/NOMBRE/g, base) });
+    }).then(function (r) {
+      if (!r.ok) { setState('nombre no válido'); return; }
+      $('new').style.display = 'none'; FILE = n;
+      return listFiles().then(function () { return open(n); });
+    });
+  };
+  $('newname').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('newok').click(); });
+  var delArmed = 0;
+  $('del').onclick = function () {
+    if (FILE === ENTRY) return;
+    if (Date.now() - delArmed > 3000) { delArmed = Date.now(); setState('pulsa 🗑 otra vez para borrar'); return; }
+    delArmed = 0; saved = true; clearTimeout(saveT);
+    fetch('/__delete' + q(), { method: 'POST' }).then(function () { FILE = ENTRY; return listFiles(); }).then(function () { return open(ENTRY); });
+  };
+
+  $('run').onclick = function () { save().then(function () { if (window.AndroidEditor) AndroidEditor.run(); }); };
+  function setBasic(on) { document.body.classList.toggle('basic', on); try { localStorage.setItem('vspk_basic', on ? '1' : '0'); } catch (e) {} }
+  try { if (localStorage.getItem('vspk_basic') === '1') setBasic(true); } catch (e) {}
+  $('basic').onclick = function () { setBasic(!document.body.classList.contains('basic')); };
+  $('undo').onclick = function () { ed.undo(); };
+  $('redo').onclick = function () { ed.redo(); };
+  document.addEventListener('visibilitychange', function () { if (document.hidden) window.__flush(); });
+
+  // teclas rápidas: no le quitan el foco al editor (así no se cierra el teclado)
+  var keys = [['⇥', '  '], ['{', '{'], ['}', '}'], ['(', '('], [')', ')'], ['[', '['], [']', ']'], ['"', '"'], ["'", "'"], [':', ':'], ['=', '='], ['#', '#'], ['+', '+'], ['-', '-'], ['*', '*'], ['/', '/'], ['<', '<'], ['>', '>'], ['!', '!'], ['&', '&'], ['|', '|'], [',', ','], ['.', '.'], ['_', '_']];
+  keys.forEach(function (k) {
+    var b = document.createElement('button'); b.textContent = k[0];
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+    b.addEventListener('click', function () { if (ed) ed.insert(k[1]); });
+    $('keys').appendChild(b);
+  });
+})();
+</script></body></html>

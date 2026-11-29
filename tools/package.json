@@ -1,0 +1,27 @@
+{
+  "name": "vspk-android-tools",
+  "private": true,
+  "type": "module",
+  "description": "Genera sporkc.web.js (el compilador de Spork para el navegador/WebView) a partir de sporkc.js",
+  "scripts": {
+    "build": "node make-web.mjs && node make-ts.mjs && node make-editor.mjs",
+    "test": "node test-web.mjs"
+  },
+  "dependencies": {
+    "acorn": "^8.19.0",
+    "acorn-walk": "^8.3.5"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6",
+    "@codemirror/commands": "^6",
+    "@codemirror/language": "^6",
+    "@codemirror/lint": "^6",
+    "@codemirror/state": "^6",
+    "@codemirror/view": "^6",
+    "@lezer/highlight": "^1",
+    "codemirror": "^6.0.1",
+    "esbuild": "^0.24.0",
+    "jsdom": "^25.0.1",
+    "sucrase": "^3.35.0"
+  }
+}
