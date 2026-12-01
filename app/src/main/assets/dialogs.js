@@ -1,4 +1,4 @@
-// vspk — sistema de diálogos HTML
+// spkui — sistema de diálogos HTML
 // Reemplaza alert(), confirm() y prompt() con modales propios
 // Inyectado via --initialization-script
 
@@ -201,38 +201,38 @@
     });
   };
 
-  console.log('[vspk] diálogos HTML activados');
+  console.log('[spkui] diálogos HTML activados');
 })();
 
-// vspk — widgets de datos: Table (orden + selección), Tree. Se hidratan desde
-// <div class="vspk-table" data-vt='{json}'> / <div class="vspk-tree" data-vt='{json}'>.
+// spkui — widgets de datos: Table (orden + selección), Tree. Se hidratan desde
+// <div class="spkui-table" data-vt='{json}'> / <div class="spkui-tree" data-vt='{json}'>.
 // Los eventos llaman al código JS que genera la librería (data-on-select, data-on-dblclick, data-on-sort).
 (function() {
-  if (window.__vspk_table_set) return;
+  if (window.__spkui_table_set) return;
   var CSS = '' +
-    '.vspk-table,.vspk-tree{border:1px solid rgba(128,128,128,.35);border-radius:10px;overflow:auto;outline:none;font-size:14px;background:transparent;color:inherit}' +
-    '.vspk-table:focus-visible,.vspk-tree:focus-visible{box-shadow:0 0 0 2px rgba(103,80,164,.55)}' +
-    '.vspk-table table{border-collapse:collapse;width:100%}' +
-    '.vspk-table th,.vspk-table td{padding:8px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid rgba(128,128,128,.18)}' +
-    '.vspk-table th{position:sticky;top:0;background:Canvas;font-weight:600;user-select:none;z-index:1}' +
-    '.vspk-table.sortable th{cursor:pointer}' +
-    '.vspk-table th .vspk-arrow{opacity:.7;margin-left:4px;font-size:11px}' +
-    '.vspk-table tbody tr{cursor:default}' +
-    '.vspk-table.striped tbody tr:nth-child(even){background:rgba(128,128,128,.07)}' +
-    '.vspk-table tbody tr:hover{background:rgba(128,128,128,.14)}' +
-    '.vspk-table tbody tr.vspk-sel,.vspk-tree .vspk-node.vspk-sel{background:rgba(103,80,164,.28)!important}' +
-    '.vspk-table td.r,.vspk-table th.r{text-align:right}.vspk-table td.c,.vspk-table th.c{text-align:center}' +
-    '.vspk-tree{padding:6px}.vspk-tree ul{list-style:none;margin:0;padding-left:18px}.vspk-tree>ul{padding-left:0}' +
-    '.vspk-tree .vspk-node{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;cursor:default;user-select:none}' +
-    '.vspk-tree .vspk-node:hover{background:rgba(128,128,128,.14)}' +
-    '.vspk-tree .vspk-tw{width:14px;text-align:center;opacity:.7;font-size:11px}';
+    '.spkui-table,.spkui-tree{border:1px solid rgba(128,128,128,.35);border-radius:10px;overflow:auto;outline:none;font-size:14px;background:transparent;color:inherit}' +
+    '.spkui-table:focus-visible,.spkui-tree:focus-visible{box-shadow:0 0 0 2px rgba(103,80,164,.55)}' +
+    '.spkui-table table{border-collapse:collapse;width:100%}' +
+    '.spkui-table th,.spkui-table td{padding:8px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid rgba(128,128,128,.18)}' +
+    '.spkui-table th{position:sticky;top:0;background:Canvas;font-weight:600;user-select:none;z-index:1}' +
+    '.spkui-table.sortable th{cursor:pointer}' +
+    '.spkui-table th .spkui-arrow{opacity:.7;margin-left:4px;font-size:11px}' +
+    '.spkui-table tbody tr{cursor:default}' +
+    '.spkui-table.striped tbody tr:nth-child(even){background:rgba(128,128,128,.07)}' +
+    '.spkui-table tbody tr:hover{background:rgba(128,128,128,.14)}' +
+    '.spkui-table tbody tr.spkui-sel,.spkui-tree .spkui-node.spkui-sel{background:rgba(103,80,164,.28)!important}' +
+    '.spkui-table td.r,.spkui-table th.r{text-align:right}.spkui-table td.c,.spkui-table th.c{text-align:center}' +
+    '.spkui-tree{padding:6px}.spkui-tree ul{list-style:none;margin:0;padding-left:18px}.spkui-tree>ul{padding-left:0}' +
+    '.spkui-tree .spkui-node{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;cursor:default;user-select:none}' +
+    '.spkui-tree .spkui-node:hover{background:rgba(128,128,128,.14)}' +
+    '.spkui-tree .spkui-tw{width:14px;text-align:center;opacity:.7;font-size:11px}';
   function ready(f) { if (document.readyState !== 'loading') f(); else document.addEventListener('DOMContentLoaded', f); }
   ready(function() { var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); });
 
   function fire(el, attr, payload) {
     var code = el.getAttribute(attr);
     if (!code) return;
-    try { new Function('p', code)(payload); } catch (e) { console.error('[vspk] ' + attr, e); }
+    try { new Function('p', code)(payload); } catch (e) { console.error('[spkui] ' + attr, e); }
   }
   function num(v) { return typeof v === 'number' || (v !== '' && v !== null && !isNaN(Number(v)) && typeof v !== 'boolean'); }
   function cmp(a, b) {
@@ -280,7 +280,7 @@
         var th = document.createElement('th'); th.textContent = c.label == null ? '' : c.label;
         if (c.align) th.className = c.align[0];
         if (c.width) th.style.width = typeof c.width === 'number' ? c.width + 'px' : c.width;
-        if (ci === t.sortCol) { var s = document.createElement('span'); s.className = 'vspk-arrow'; s.textContent = t.sortDir > 0 ? '▲' : '▼'; th.appendChild(s); }
+        if (ci === t.sortCol) { var s = document.createElement('span'); s.className = 'spkui-arrow'; s.textContent = t.sortDir > 0 ? '▲' : '▼'; th.appendChild(s); }
         th.addEventListener('click', function() { if (t.cfg.sortable !== false) t.sortBy(ci); });
         thead.appendChild(th);
       });
@@ -301,7 +301,7 @@
   Table.prototype.paintSel = function() {
     var t = this;
     Array.prototype.forEach.call(t.el.querySelectorAll('tbody tr'), function(tr) {
-      tr.classList.toggle('vspk-sel', t.sel.indexOf(Number(tr.getAttribute('data-i'))) >= 0);
+      tr.classList.toggle('spkui-sel', t.sel.indexOf(Number(tr.getAttribute('data-i'))) >= 0);
     });
   };
   Table.prototype.pick = function(ri, ctrl, shift) {
@@ -334,8 +334,8 @@
       var ul = document.createElement('ul');
       nodes.forEach(function(n, i) {
         var p = path.concat(i), li = document.createElement('li'), row = document.createElement('div');
-        row.className = 'vspk-node'; row.setAttribute('data-p', p.join('.'));
-        var tw = document.createElement('span'); tw.className = 'vspk-tw';
+        row.className = 'spkui-node'; row.setAttribute('data-p', p.join('.'));
+        var tw = document.createElement('span'); tw.className = 'spkui-tw';
         var kids = n.children && n.children.length;
         tw.textContent = kids ? (n.open ? '▼' : '▶') : '';
         var lb = document.createElement('span'); lb.textContent = n.label == null ? '' : n.label;
@@ -352,16 +352,16 @@
   };
   Tree.prototype.paint = function() {
     var t = this;
-    Array.prototype.forEach.call(t.el.querySelectorAll('.vspk-node'), function(r) { r.classList.toggle('vspk-sel', r.getAttribute('data-p') === t.selPath); });
+    Array.prototype.forEach.call(t.el.querySelectorAll('.spkui-node'), function(r) { r.classList.toggle('spkui-sel', r.getAttribute('data-p') === t.selPath); });
   };
 
   function hydrate(root) {
-    Array.prototype.forEach.call((root || document).querySelectorAll('.vspk-table[data-vt],.vspk-tree[data-vt]'), function(el) {
-      if (el.__vspk) return;
-      var cfg; try { cfg = JSON.parse(el.getAttribute('data-vt')); } catch (e) { console.error('[vspk] data-vt', e); return; }
-      var isTree = el.classList.contains('vspk-tree');
+    Array.prototype.forEach.call((root || document).querySelectorAll('.spkui-table[data-vt],.spkui-tree[data-vt]'), function(el) {
+      if (el.__spkui) return;
+      var cfg; try { cfg = JSON.parse(el.getAttribute('data-vt')); } catch (e) { console.error('[spkui] data-vt', e); return; }
+      var isTree = el.classList.contains('spkui-tree');
       var w = isTree ? new Tree(el, cfg) : new Table(el, cfg);
-      el.__vspk = w; if (el.id) (isTree ? TREES : TABLES)[el.id] = w;
+      el.__spkui = w; if (el.id) (isTree ? TREES : TABLES)[el.id] = w;
     });
   }
   ready(function() {
@@ -369,15 +369,15 @@
     new MutationObserver(function() { hydrate(); }).observe(document.body, { childList: true, subtree: true });
   });
 
-  function tbl(id) { var e = document.getElementById(id); return e && e.__vspk; }
-  window.__vspk_table_set = function(id, cols, rows) {
+  function tbl(id) { var e = document.getElementById(id); return e && e.__spkui; }
+  window.__spkui_table_set = function(id, cols, rows) {
     var t = tbl(id); if (!t) return;
     if (cols) t.cols = cols.map(function(c) { return typeof c === 'string' ? { label: c } : c; });
     t.rows = rows || []; t.sel = []; t.draw();
   };
-  window.__vspk_table_select = function(id, idx) {
+  window.__spkui_table_select = function(id, idx) {
     var t = tbl(id); if (!t || !t.rows[idx]) return; t.pick(idx, false, false);
   };
-  window.__vspk_table_sort = function(id, col, dir) { var t = tbl(id); if (t) t.sortBy(col, dir); };
-  window.__vspk_tree_set = function(id, nodes) { var t = tbl(id); if (t) { t.nodes = nodes || []; t.selPath = null; t.draw(); } };
+  window.__spkui_table_sort = function(id, col, dir) { var t = tbl(id); if (t) t.sortBy(col, dir); };
+  window.__spkui_tree_set = function(id, nodes) { var t = tbl(id); if (t) { t.nodes = nodes || []; t.selPath = null; t.draw(); } };
 })();

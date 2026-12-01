@@ -1,4 +1,4 @@
-package dev.spork.vspk
+package dev.spork.spkui
 
 import android.content.Intent
 import android.graphics.Typeface
@@ -17,7 +17,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 
 /**
- * Pantalla de inicio de vspk en Android: apps instaladas + "Abrir .wsk".
+ * Pantalla de inicio de spkui en Android: apps instaladas + "Abrir .wsk".
  * También recibe el intent VIEW cuando se toca un .wsk en el gestor de archivos.
  */
 class LauncherActivity : AppCompatActivity() {
@@ -41,12 +41,12 @@ class LauncherActivity : AppCompatActivity() {
             applySystemBarPadding(dp(16))
         }
         root.addView(TextView(this).apply {
-            text = "vspk"
+            text = "spkui"
             textSize = 32f
             setTypeface(typeface, Typeface.BOLD)
         })
         root.addView(TextView(this).apply {
-            text = "Abre un .wsk, .htx, .htv, .spk o .html para instalarlo y ejecutarlo."
+            text = "Abre un .wsk, .htx, .htv, .spk, .py, .lua o .html para instalarlo y ejecutarlo."
             setPadding(0, dp(4), 0, dp(16))
         })
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }

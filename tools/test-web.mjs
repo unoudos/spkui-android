@@ -27,11 +27,11 @@ const bun = opt('--bun', process.env.BUN || '');
 const sporkcJs = path.join(sporkRoot, 'run', 'src', 'sporkc.js');
 
 const CASES = [
-  'vspk/pru/ajedrez.htx',
-  'vspk/pru/pascua2.htx',
-  'vspk/pru/demo.spk',
-  'vspk/pru/mario.spk',
-  'vspk/pru/excel_spk.htv',
+  'spkui/pru/ajedrez.htx',
+  'spkui/pru/pascua2.htx',
+  'spkui/pru/demo.spk',
+  'spkui/pru/mario.spk',
+  'spkui/pru/excel_spk.htv',
 ];
 
 // ── contexto tipo navegador ──────────────────────────────────────────────────
@@ -88,7 +88,7 @@ function discover() {
       else if (/\.(spk|htx)$/i.test(e.name)) out.push(f);
     }
   };
-  for (const d of ['ejemplos', 'vspk/pru']) if (fs.existsSync(path.join(sporkRoot, d))) walkDir(path.join(sporkRoot, d), 0);
+  for (const d of ['ejemplos', 'spkui/pru']) if (fs.existsSync(path.join(sporkRoot, d))) walkDir(path.join(sporkRoot, d), 0);
   return out;
 }
 

@@ -1,4 +1,4 @@
-package dev.spork.vspk
+package dev.spork.spkui
 
 import android.content.Context
 import android.webkit.MimeTypeMap
@@ -14,10 +14,10 @@ import java.io.FileInputStream
 import java.net.URLDecoder
 
 /**
- * Servidor local de la app — equivale a start_asset_server + start_ipc_http_server de vspk (Rust).
+ * Servidor local de la app — equivale a start_asset_server + start_ipc_http_server de spkui (Rust).
  *
- *   /                   HTML de la app (con __vspk_init.js inyectado y spk://proxy/ -> /proxy?url=)
- *   /__vspk_init.js     window.__vspk (API nativa) + dialogs.js
+ *   /                   HTML de la app (con __spkui_init.js inyectado y spk://proxy/ -> /proxy?url=)
+ *   /__spkui_init.js     window.__spkui (API nativa) + dialogs.js
  *   /spork(.min).css|js runtime embebido
  *   /proxy?url=         proxy HTTP sin CORS
  *   POST /invoke        IPC JS -> Kotlin
@@ -27,7 +27,7 @@ import java.net.URLDecoder
  * (incluido /invoke) exige una cookie aleatoria por ejecución que solo recibe el WebView, que
  * carga la primera vez  http://127.0.0.1:PORT/?t=<token>.
  */
-class VspkServer(
+class SpkuiServer(
     private val ctx: Context,
     private val appDir: File,
     html: String?,
@@ -42,7 +42,7 @@ class VspkServer(
     @Volatile private var html: String? = html
 
     private val initJs: String by lazy {
-        val tpl = ctx.assets.open("vspk_init.js").bufferedReader().use { it.readText() }
+        val tpl = ctx.assets.open("spkui_init.js").bufferedReader().use { it.readText() }
         val dialogs = ctx.assets.open("dialogs.js").bufferedReader().use { it.readText() }
         tpl.replace("__IPC_PORT__", listeningPort.toString())
             .replace("__WS_PORT__", "0")
@@ -69,7 +69,7 @@ class VspkServer(
         } catch (e: Exception) {
             text(Status.INTERNAL_ERROR, "error: ${e.message}")
         }
-        if (firstLoad) resp.addHeader("Set-Cookie", "vspk=$token; Path=/; HttpOnly; SameSite=Strict")
+        if (firstLoad) resp.addHeader("Set-Cookie", "spkui=$token; Path=/; HttpOnly; SameSite=Strict")
         return resp
     }
 
@@ -97,6 +97,14 @@ class VspkServer(
         }
         if (uri.startsWith("/__fs/")) return fs(session, uri)
 
+        // Lenguajes en el WebView, todo offline desde assets: /__pyodide/* (Python) y /__lua/* (Lua)
+        val lang = Regex("^/__(pyodide|lua)/(.+)$").find(uri)
+        if (lang != null) {
+            val n = URLDecoder.decode(lang.groupValues[2], "UTF-8")
+            if (n.split('/').any { it == ".." || it.isEmpty() }) return text(Status.FORBIDDEN, "forbidden")
+            return try { asset("${lang.groupValues[1]}/$n", mimeFor(n.substringAfterLast('.', ""))) } catch (e: java.io.IOException) { text(Status.NOT_FOUND, "not found") }
+        }
+
         // modo editor: archivos de la app y librerías compartidas ("~libs/x.spk")
         if (uri == "/__files") return json(org.json.JSONArray(editableFiles()).toString()).noStore()
         if (uri == "/__src") {
@@ -118,10 +126,12 @@ class VspkServer(
         }
 
         return when (uri) {
+            "/__spkui_host.js" -> asset("spkui_host.js", "application/javascript; charset=utf-8")   // puente común de los runtimes (ventana = iframe)
+            "/ui.js" -> asset("pyodide/ui.js", "application/javascript; charset=utf-8")   // capa spkui.ui de Python (la página la pide como "ui.js")
             "/__editor.js" -> asset("editor/editor.js", "application/javascript; charset=utf-8")
             "/__ts-strip.js" -> asset("spork/ts-strip.js", "application/javascript; charset=utf-8")
             "/__sporkc.core.js" -> asset("spork/sporkc.core.js", "application/javascript; charset=utf-8")   // compilador sin Bun (src-web/core): SporkCore.createCompiler(host)
-            "/__vspk_init.js" -> newFixedLengthResponse(Status.OK, "application/javascript; charset=utf-8", initJs)
+            "/__spkui_init.js" -> newFixedLengthResponse(Status.OK, "application/javascript; charset=utf-8", initJs)
                 .noStore()
 
             // sporkc.js (navegador) para las apps .html con <script type="text/spork">: el de la app si lo trae, si no el de assets
@@ -136,7 +146,12 @@ class VspkServer(
                 val h = html
                 if (h != null) newFixedLengthResponse(Status.OK, "text/html; charset=utf-8", patchHtml(h)).noStore()
                 else {
-                    val b = ctx.assets.open("bootstrap.html").bufferedReader().use { it.readText() }
+                    val page = when {
+                        entry.endsWith(".py", true) -> "pybootstrap.html"
+                        entry.endsWith(".lua", true) -> "luabootstrap.html"
+                        else -> "bootstrap.html"
+                    }
+                    val b = ctx.assets.open(page).bufferedReader().use { it.readText() }
                         .replace("__ENTRY__", org.json.JSONObject.quote(entry).removeSurrounding("\""))
                     newFixedLengthResponse(Status.OK, "text/html; charset=utf-8", b).noStore()
                 }
@@ -150,7 +165,7 @@ class VspkServer(
 
     private fun patchHtml(src: String): String {
         val h = src.replace("spk://proxy/", "/proxy?url=")
-        val tag = "<script src=\"/__vspk_init.js\"></script>"
+        val tag = "<script src=\"/__spkui_init.js\"></script>"
         val m = Regex("<head[^>]*>", RegexOption.IGNORE_CASE).find(h)
         return if (m != null) {
             val end = m.range.last + 1
@@ -225,7 +240,7 @@ class VspkServer(
         val url = if (raw.contains("%3A", true) || raw.contains("%2F", true)) URLDecoder.decode(raw, "UTF-8") else raw
         if (url.isEmpty()) return text(Status.BAD_REQUEST, "missing url")
         return try {
-            Http.client.newCall(Request.Builder().url(url).header("User-Agent", "vspk/1.0").build()).execute().use { r ->
+            Http.client.newCall(Request.Builder().url(url).header("User-Agent", "spkui/1.0").build()).execute().use { r ->
                 val bytes = r.body?.bytes() ?: ByteArray(0)
                 val ct = r.header("Content-Type") ?: "application/octet-stream"
                 newFixedLengthResponse(Status.OK, ct, bytes.inputStream(), bytes.size.toLong()).cors()
@@ -330,7 +345,7 @@ class VspkServer(
 
     private fun authed(session: IHTTPSession): Boolean {
         val c = session.headers["cookie"] ?: return false
-        return c.split(';').any { it.trim() == "vspk=$token" }
+        return c.split(';').any { it.trim() == "spkui=$token" }
     }
 
     private fun text(status: Status, body: String): Response =

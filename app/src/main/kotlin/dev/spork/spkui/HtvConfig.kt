@@ -1,4 +1,4 @@
-package dev.spork.vspk
+package dev.spork.spkui
 
 /**
  * Configuración de ventana de un .htv — port de htv.rs.
@@ -8,7 +8,7 @@ package dev.spork.vspk
  * Clave nueva solo-móvil:  orientation: portrait | landscape | auto
  */
 data class HtvConfig(
-    var title: String = "vspk",
+    var title: String = "spkui",
     var width: Int = 1024,
     var height: Int = 768,
     var fullscreen: Boolean = false,

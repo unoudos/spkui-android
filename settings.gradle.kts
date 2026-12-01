@@ -16,5 +16,5 @@ dependencyResolutionManagement {
         maven("https://jitpack.io")   // usb-serial-for-android
     }
 }
-rootProject.name = "vspk-android"
+rootProject.name = "spkui-android"
 include(":app")

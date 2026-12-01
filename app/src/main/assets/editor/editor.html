@@ -76,7 +76,7 @@ body.basic #editor .cm-selectionBackground{background:#aaaaaa !important}
   function isCur(s) { return FILE.indexOf('~libs/') === 0 ? (s.root === 'spork' && s.path === 'libs/' + FILE.slice(6)) : (s.root === 'app' && s.path === FILE); }
   function split(p) { var m = /^\/(app|spork)(\/(.*))?$/.exec(String(p).replace(/\/+/g, '/')); return m ? { root: m[1], path: m[3] || '' } : null; }
   var host = {
-    cwd: '/app', sporkDir: '/spork', env: { VSPK_PLATFORM: 'android' },
+    cwd: '/app', sporkDir: '/spork', env: { SPKUI_PLATFORM: 'android' },
     stat: function (p) { var s = split(p); if (!s) return null; if (isCur(s)) return { isFile: true, isDir: false, size: current.length, mtimeMs: Date.now() }; var x = xhr('stat', s.root, s.path); return x.status === 200 ? JSON.parse(x.responseText) : null; },
     readDir: function (p) { var s = split(p); if (!s) return null; var x = xhr('ls', s.root, s.path); return x.status === 200 ? JSON.parse(x.responseText) : null; },
     readText: function (p) { var s = split(p); if (!s) return null; if (isCur(s)) return current; var x = xhr('read', s.root, s.path); return x.status === 200 ? x.responseText : null; },
@@ -185,8 +185,8 @@ body.basic #editor .cm-selectionBackground{background:#aaaaaa !important}
   };
 
   $('run').onclick = function () { save().then(function () { if (window.AndroidEditor) AndroidEditor.run(); }); };
-  function setBasic(on) { document.body.classList.toggle('basic', on); try { localStorage.setItem('vspk_basic', on ? '1' : '0'); } catch (e) {} }
-  try { if (localStorage.getItem('vspk_basic') === '1') setBasic(true); } catch (e) {}
+  function setBasic(on) { document.body.classList.toggle('basic', on); try { localStorage.setItem('spkui_basic', on ? '1' : '0'); } catch (e) {} }
+  try { if (localStorage.getItem('spkui_basic') === '1') setBasic(true); } catch (e) {}
   $('basic').onclick = function () { setBasic(!document.body.classList.contains('basic')); };
   $('undo').onclick = function () { ed.undo(); };
   $('redo').onclick = function () { ed.redo(); };

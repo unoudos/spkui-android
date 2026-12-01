@@ -1,4 +1,4 @@
-package dev.spork.vspk
+package dev.spork.spkui
 
 import android.content.Context
 import android.net.Uri
@@ -18,6 +18,12 @@ data class InstalledApp(val id: String, val title: String, val entry: String, va
     val dataDir: File get() = File(root, "data")
     val entryFile: File get() = File(appDir, entry)
     val isCli: Boolean get() = entry.endsWith(".htx", ignoreCase = true)
+    /** Script Python: corre en el WebView con Pyodide (assets/pyodide/), con el mismo módulo `spkui` que en el PC. */
+    val isPy: Boolean get() = entry.endsWith(".py", ignoreCase = true)
+    /** Script Lua: corre en el WebView con fengari (assets/lua/), con el mismo módulo `spkui`. */
+    val isLua: Boolean get() = entry.endsWith(".lua", ignoreCase = true)
+    /** Lenguajes que corren dentro del WebView (no se compilan con Spork ni son HTML). */
+    val isScript: Boolean get() = isPy || isLua
     /** HTML con Spork en <script type="text/spork">: se sirve tal cual (el sporkc.js de assets/ lo compila en el navegador). */
     val isHtml: Boolean get() = entry.endsWith(".html", ignoreCase = true) || entry.endsWith(".htm", ignoreCase = true)
 }
@@ -64,9 +70,9 @@ object AppStore {
             raw.reset()
             if (!(b0 == 'P'.code && b1 == 'K'.code)) {
                 val name = displayName(ctx, uri).substringAfterLast('/')
-                if (!Regex(".*\\.(htx|htv|spk|html?)", RegexOption.IGNORE_CASE).matches(name)) {
+                if (!Regex(".*\\.(htx|htv|spk|py|lua|html?)", RegexOption.IGNORE_CASE).matches(name)) {
                     tmp.deleteRecursively()
-                    throw IOException("Formato no soportado: usa un .wsk, .htx, .htv, .spk o .html")
+                    throw IOException("Formato no soportado: usa un .wsk, .htx, .htv, .spk, .py, .lua o .html")
                 }
                 FileOutputStream(File(tmp, name)).use { raw.copyTo(it) }
                 single = name
@@ -76,7 +82,7 @@ object AppStore {
                     val e = zin.nextEntry ?: break
                     val name = e.name.replace('\\', '/')
                     if (e.isDirectory) continue
-                    // sin rutas absolutas ni salir de la carpeta (zip slip) — igual que extract_zip de vspk
+                    // sin rutas absolutas ni salir de la carpeta (zip slip) — igual que extract_zip de spkui
                     if (name.startsWith("/") || name.contains(':') || name.split('/').any { it == ".." }) continue
                     val out = File(tmp, name)
                     if (!out.canonicalPath.startsWith(tmpPrefix)) continue
@@ -92,9 +98,9 @@ object AppStore {
         }
 
         // Entry point: app.htv / app.htx en la raíz, si no el primer .htv / .htx
-        val entry = single ?: listOf("app.htv", "app.htx", "index.html").firstOrNull { File(tmp, it).exists() }
+        val entry = single ?: listOf("app.htv", "app.htx", "index.html", "app.py", "main.py", "app.lua", "main.lua").firstOrNull { File(tmp, it).exists() }
             ?: (tmp.listFiles() ?: emptyArray()).map { it.name }.sorted()
-                .let { names -> names.firstOrNull { it.endsWith(".htv", true) } ?: names.firstOrNull { it.endsWith(".htx", true) } ?: names.firstOrNull { it.endsWith(".html", true) } }
+                .let { names -> names.firstOrNull { it.endsWith(".htv", true) } ?: names.firstOrNull { it.endsWith(".htx", true) } ?: names.firstOrNull { it.endsWith(".html", true) } ?: names.firstOrNull { it.endsWith(".py", true) } ?: names.firstOrNull { it.endsWith(".lua", true) } }
             ?: run {
                 tmp.deleteRecursively()
                 throw IOException("No se encontró entry point (.htv/.htx) en el .wsk")
@@ -102,7 +108,7 @@ object AppStore {
 
         val title = if (entry.endsWith(".htv", true)) {
             val cfg = Htv.parse(File(tmp, entry).readText())
-            if (cfg.title != "vspk") cfg.title else entry.substringBeforeLast('.')
+            if (cfg.title != "spkui") cfg.title else entry.substringBeforeLast('.')
         } else if (entry.endsWith(".html", true) || entry.endsWith(".htm", true)) {
             Regex("<title>([^<]*)</title>", RegexOption.IGNORE_CASE).find(File(tmp, entry).readText())?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() } ?: entry.substringBeforeLast('.')
         } else entry.substringBeforeLast('.')

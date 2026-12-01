@@ -1,4 +1,4 @@
-package dev.spork.vspk
+package dev.spork.spkui
 
 import android.content.Context
 import android.net.Uri
@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /** Lo que el IPC necesita de la ventana (la implementa AppActivity). Se llama desde hilos del servidor. */
-interface VspkHost {
+interface SpkuiHost {
     val devtoolsEnabled: Boolean
     fun setWindowTitle(t: String)
     fun close()
@@ -40,14 +40,14 @@ interface VspkHost {
 
 /**
  * POST /invoke  { "cmd": "...", ... }  ->  { "ok": true, "result": ... } | { "ok": false, "error": "..." }
- * Mismos comandos y mismas formas de respuesta que dispatch_ipc_cmd de vspk_api.rs.
+ * Mismos comandos y mismas formas de respuesta que dispatch_ipc_cmd de spkui_api.rs.
  *
  * Rutas: las relativas se resuelven contra la carpeta de la app; también valen content:// URIs
- * (lo que devuelven los diálogos). Para datos propios usa env("VSPK_DATA").
+ * (lo que devuelven los diálogos). Para datos propios usa env("SPKUI_DATA").
  */
 class Ipc(
     private val ctx: Context,
-    private val host: VspkHost,
+    private val host: SpkuiHost,
     private val appDir: File,
     private val dataDir: File,
 ) {
@@ -90,7 +90,7 @@ class Ipc(
         "openDevtools" -> host.devtoolsEnabled       // en Android: chrome://inspect si devtools:true
         "confirmClose" -> { host.confirmClose(); true }
         "cancelClose" -> { host.cancelClose(); true }
-        "notify" -> host.showNotification(v.optString("title", "vspk"), v.optString("body"))
+        "notify" -> host.showNotification(v.optString("title", "spkui"), v.optString("body"))
         "clipboardWrite" -> host.clipboardWrite(v.optString("text"))
         "clipboardRead" -> host.clipboardRead() ?: throw IOException("clipboard vacío")
         "dialog" -> host.pick(v.optString("kind", "open"), v.optString("title"), v.optString("name", "archivo"))
@@ -142,8 +142,8 @@ class Ipc(
 
     private fun env(key: String?): Any {
         val m = linkedMapOf(
-            "VSPK_PLATFORM" to "android",
-            "VSPK_DATA" to dataDir.absolutePath,
+            "SPKUI_PLATFORM" to "android",
+            "SPKUI_DATA" to dataDir.absolutePath,
             "HOME" to dataDir.absolutePath,
         )
         return if (key != null) (m[key] ?: JSONObject.NULL) else JSONObject(m as Map<*, *>)
@@ -249,7 +249,7 @@ class Ipc(
             override fun onEvent(event: Int, p: String?) {
                 val full = if (p == null) f.absolutePath else File(f, p).absolutePath
                 host.evalJs(
-                    "window.postMessage({__vspk_reply:$cb,result:${JSONObject.quote(full)},__watch_keep:true},'*')"
+                    "window.postMessage({__spkui_reply:$cb,result:${JSONObject.quote(full)},__watch_keep:true},'*')"
                 )
             }
         }
@@ -277,7 +277,7 @@ class Ipc(
         v.optJSONObject("headers")?.let { h -> h.keys().forEach { k -> hdrs[k] = h.optString(k) } }
         val contentType = hdrs.entries.firstOrNull { it.key.equals("content-type", true) }?.value
 
-        val rb = Request.Builder().url(url).header("User-Agent", "vspk/1.0")
+        val rb = Request.Builder().url(url).header("User-Agent", "spkui/1.0")
         hdrs.forEach { (k, value) -> rb.header(k, value) }
 
         val bodyBytes: ByteArray? = when (val b = v.opt("body")) {

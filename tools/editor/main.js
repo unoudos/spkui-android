@@ -1,4 +1,4 @@
-// Editor de Spork (CodeMirror 6) para vspk-android. Se empaqueta con make-editor.mjs → assets/editor/editor.js
+// Editor de Spork (CodeMirror 6) para spkui-android. Se empaqueta con make-editor.mjs → assets/editor/editor.js
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo } from '@codemirror/commands';

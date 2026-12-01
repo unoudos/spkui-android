@@ -1,4 +1,4 @@
-package dev.spork.vspk
+package dev.spork.spkui
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -23,7 +23,7 @@ class EditorActivity : AppCompatActivity() {
 
     private lateinit var app: InstalledApp
     private lateinit var web: WebView
-    private var server: VspkServer? = null
+    private var server: SpkuiServer? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,7 +48,7 @@ class EditorActivity : AppCompatActivity() {
             .replace("__ENTRY__", escHtml(app.entry))
 
         val token = ByteArray(24).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
-        val srv = VspkServer(this, app.appDir, html, app.entry, File(cacheDir, "editor-unused"), null, null, token)
+        val srv = SpkuiServer(this, app.appDir, html, app.entry, File(cacheDir, "editor-unused"), null, null, token)
         srv.start(5000, true)
         server = srv
 

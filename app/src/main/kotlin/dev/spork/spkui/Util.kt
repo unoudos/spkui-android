@@ -1,4 +1,4 @@
-package dev.spork.vspk
+package dev.spork.spkui
 
 import android.view.View
 import androidx.core.view.ViewCompat

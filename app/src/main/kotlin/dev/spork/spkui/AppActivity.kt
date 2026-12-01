@@ -1,4 +1,4 @@
-package dev.spork.vspk
+package dev.spork.spkui
 
 import android.Manifest
 import android.app.ActivityManager
@@ -40,28 +40,28 @@ import java.security.SecureRandom
 import java.util.concurrent.CompletableFuture
 
 /**
- * Una "ventana" vspk: abre una app .wsk instalada en un WebView, servida por VspkServer.
- * Equivale a launch_window() de vspk (tao + wry), pero con la ventana de Android.
+ * Una "ventana" spkui: abre una app .wsk instalada en un WebView, servida por SpkuiServer.
+ * Equivale a launch_window() de spkui (tao + wry), pero con la ventana de Android.
  */
-class AppActivity : AppCompatActivity(), VspkHost {
+class AppActivity : AppCompatActivity(), SpkuiHost {
 
     companion object {
         private const val EXTRA_ID = "app_id"
-        private const val TAG = "vspk"
-        private const val CHANNEL = "vspk"
+        private const val TAG = "spkui"
+        private const val CHANNEL = "spkui"
 
         fun launchIntent(ctx: Context, id: String): Intent =
             Intent(ctx, AppActivity::class.java)
                 .putExtra(EXTRA_ID, id)
                 // data distinta por app: Android compara intents sin mirar los extras y podría reutilizar la tarea de otra app
-                .setData(android.net.Uri.parse("vspk://app/" + android.net.Uri.encode(id)))
+                .setData(android.net.Uri.parse("spkui://app/" + android.net.Uri.encode(id)))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
     }
 
     private lateinit var web: WebView
     private lateinit var root: FrameLayout
     private var cfg = HtvConfig()
-    private var server: VspkServer? = null
+    private var server: SpkuiServer? = null
     private var ipc: Ipc? = null
     private var fullscreen = false
     private var notifId = 1
@@ -116,10 +116,10 @@ class AppActivity : AppCompatActivity(), VspkHost {
             return
         }
         cfg = Htv.parse(src)
-        if (cfg.title == "vspk") cfg.title = app.title
+        if (cfg.title == "spkui") cfg.title = app.title
 
         // .htx y código Spork sin compilar: se compila en el dispositivo (sporkc.core.js dentro del WebView)
-        val html: String? = if (cfg.url == null && app.isHtml) src else if (cfg.url == null && !app.isCli) Htv.htmlBody(src) else null
+        val html: String? = if (cfg.url == null && app.isHtml) src else if (cfg.url == null && !app.isCli && !app.isScript) Htv.htmlBody(src) else null
 
         applyWindowConfig(app)
 
@@ -133,8 +133,8 @@ class AppActivity : AppCompatActivity(), VspkHost {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when (cfg.onClose.trim()) {
-                    // el JS recibe vspk:closeRequested y llama a confirmClose / cancelClose
-                    "confirm" -> evalJs("window.postMessage({__vspk_wm:'closeRequested'},'*')")
+                    // el JS recibe spkui:closeRequested y llama a confirmClose / cancelClose
+                    "confirm" -> evalJs("window.postMessage({__spkui_wm:'closeRequested'},'*')")
                     "hide", "minimize" -> moveTaskToBack(true)
                     else -> if (cfg.url != null && web.canGoBack()) web.goBack() else finish()
                 }
@@ -142,7 +142,7 @@ class AppActivity : AppCompatActivity(), VspkHost {
         })
 
         if (cfg.url != null) {
-            // modo PWA / URL: sin servidor local ni API __vspk
+            // modo PWA / URL: sin servidor local ni API __spkui
             web.loadUrl(cfg.url!!)
         } else {
             val token = ByteArray(24).also { SecureRandom().nextBytes(it) }
@@ -151,7 +151,7 @@ class AppActivity : AppCompatActivity(), VspkHost {
                 ?: listOf("assets/favicon.ico", "assets/favicon.png", "favicon.ico", "favicon.png", "icon.png", "icon.ico").map { File(app.appDir, it) }.firstOrNull { it.isFile }
             app.dataDir.mkdirs()
             val ipc = Ipc(this, this, app.appDir, app.dataDir).also { this.ipc = it }
-            val srv = VspkServer(this, app.appDir, html, app.entry, File(cacheDir, "compiled/${app.id}"), icon, ipc, token)
+            val srv = SpkuiServer(this, app.appDir, html, app.entry, File(cacheDir, "compiled/${app.id}"), icon, ipc, token)
             srv.start(5000, true)
             server = srv
             web.loadUrl(srv.entryUrl())
@@ -215,7 +215,7 @@ class AppActivity : AppCompatActivity(), VspkHost {
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            userAgentString = userAgentString + " vspk/android"
+            userAgentString = userAgentString + " spkui/android"
         }
         android.webkit.CookieManager.getInstance().setAcceptCookie(true)
 
@@ -286,7 +286,7 @@ class AppActivity : AppCompatActivity(), VspkHost {
         )
     }
 
-    // ── VspkHost ──────────────────────────────────────────────────────────────
+    // ── SpkuiHost ──────────────────────────────────────────────────────────────
 
     override val devtoolsEnabled: Boolean get() = cfg.devtools
 
@@ -321,7 +321,7 @@ class AppActivity : AppCompatActivity(), VspkHost {
             return false   // la primera vez solo pide el permiso
         }
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "vspk", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "spkui", NotificationManager.IMPORTANCE_DEFAULT))
         val n = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher)
             .setContentTitle(title)
@@ -397,7 +397,7 @@ class AppActivity : AppCompatActivity(), VspkHost {
         runOnUiThread {
             done.complete(runCatching {
                 (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
-                    .setPrimaryClip(ClipData.newPlainText("vspk", text))
+                    .setPrimaryClip(ClipData.newPlainText("spkui", text))
             }.isSuccess)
         }
         return done.get()

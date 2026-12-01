@@ -675,13 +675,13 @@ function _canvasToPng(cv, bg) {
   return tmp.toDataURL('image/png');
 }
 
-// Guarda la gráfica como PNG. Las ventanas incrustadas (vspk, Android WebView) ignoran <a download>, así que:
+// Guarda la gráfica como PNG. Las ventanas incrustadas (spkui, Android WebView) ignoran <a download>, así que:
 //   1) diálogo "Guardar como" del navegador (File System Access) si existe;
 //   2) descarga normal con <a download> en un navegador de escritorio;
-//   3) en vspk/Android (o si lo anterior falla): ventana con la imagen, botón Copiar y clic derecho / pulsación larga → Guardar imagen.
+//   3) en spkui/Android (o si lo anterior falla): ventana con la imagen, botón Copiar y clic derecho / pulsación larga → Guardar imagen.
 function _savePng(cv, name) {
   var url = _canvasToPng(cv, _style.bg || '#ffffff');
-  var embedded = !!window.__vspk || /Android|wv\)/i.test(navigator.userAgent || '');
+  var embedded = !!window.__spkui || /Android|wv\)/i.test(navigator.userAgent || '');
   function toBlob() { return fetch(url).then(function(r){ return r.blob(); }); }
   function overlay() {
     var ov = document.createElement('div');

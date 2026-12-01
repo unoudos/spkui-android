@@ -1,4 +1,4 @@
-package dev.spork.vspk
+package dev.spork.spkui
 
 import dalvik.system.DexClassLoader
 import org.json.JSONObject
@@ -15,9 +15,9 @@ import java.util.concurrent.locks.ReentrantLock
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * proc("assets/calc") en Android (equivale a proc.rs de vspk de escritorio; mismo protocolo de la página):
+ * proc("assets/calc") en Android (equivale a proc.rs de spkui de escritorio; mismo protocolo de la página):
  *   procOpen { path } -> id      procSend { id, line } -> true      procClose { id } -> true
- *   Empuja a la página: { __vspk_proc: id, k: "out" | "err", line }  y al terminar  { __vspk_proc: id, k: "exit", code }.
+ *   Empuja a la página: { __spkui_proc: id, k: "out" | "err", line }  y al terminar  { __spkui_proc: id, k: "exit", code }.
  *
  * Android no puede ejecutar binarios sueltos de una app (ni hay .exe ni Python), así que el "proceso" es un módulo Kotlin
  * precompilado (.dex o .jar de dex) cuya función main() se ejecuta DENTRO de esta app, en su propio hilo, con System.in/out/err
@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicLong
  *  · close() cierra su stdin (el programa recibe EOF) e interrumpe el hilo; un bucle sin E/S no se puede matar en Android.
  *  · Solo ficheros de la carpeta de la app. Entrada: <Nombre>Kt (lo que genera #@dex/#@kt para nombre.spk), MainKt, o `ruta#paquete.ClaseKt`.
  */
-class ProcBridge(private val host: VspkHost, private val appDir: File, private val codeDir: File) {
+class ProcBridge(private val host: SpkuiHost, private val appDir: File, private val codeDir: File) {
 
     private class Run(val id: Long) {
         val input = QueueInputStream()
@@ -84,7 +84,7 @@ class ProcBridge(private val host: VspkHost, private val appDir: File, private v
                 System.setIn(oi); System.setOut(oo); System.setErr(oe)
                 GLOBAL.unlock()
                 runs.remove(run.id)
-                host.evalJs("window.postMessage({__vspk_proc:${run.id},k:\"exit\",code:$code},'*')")
+                host.evalJs("window.postMessage({__spkui_proc:${run.id},k:\"exit\",code:$code},'*')")
             }
         }, "spork-proc-${run.id}")
         t.isDaemon = true
@@ -109,7 +109,7 @@ class ProcBridge(private val host: VspkHost, private val appDir: File, private v
     fun closeAll() { runs.keys.toList().forEach { close(it) } }
 
     private fun push(id: Long, k: String, line: String) =
-        host.evalJs("window.postMessage({__vspk_proc:$id,k:\"$k\",line:${JSONObject.quote(line)}},'*')")
+        host.evalJs("window.postMessage({__spkui_proc:$id,k:\"$k\",line:${JSONObject.quote(line)}},'*')")
 
     /** Parte lo que escribe el programa en líneas y las manda a la página. */
     private inner class LineOut(val id: Long, val k: String) : OutputStream() {

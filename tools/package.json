@@ -1,5 +1,5 @@
 {
-  "name": "vspk-android-tools",
+  "name": "spkui-android-tools",
   "private": true,
   "type": "module",
   "description": "Genera sporkc.web.js (el compilador de Spork para el navegador/WebView) a partir de sporkc.js",

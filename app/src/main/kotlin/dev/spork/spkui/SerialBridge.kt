@@ -1,4 +1,4 @@
-package dev.spork.vspk
+package dev.spork.spkui
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicLong
 /**
  * Puerto serie en Android (equivale a serial.rs de escritorio; mismo protocolo de la página):
  *   serialList {} -> [{ port, tipo, desc }]     serialOpen { port, baud } -> id     serialWrite { id, line, nl } -> true     serialClose { id } -> true
- *   Empuja a la página: { __vspk_serial: id, k: "data" | "err", line }  y al cerrarse  { __vspk_serial: id, k: "close" }.
+ *   Empuja a la página: { __spkui_serial: id, k: "data" | "err", line }  y al cerrarse  { __spkui_serial: id, k: "close" }.
  *
  * Puertos:
  *   "usb:<nombre>"  adaptador USB-serie / Arduino por cable OTG (CDC-ACM, CH340, CP210x, FTDI… vía usb-serial-for-android)
@@ -49,7 +49,7 @@ import java.util.concurrent.atomic.AtomicLong
  *   "ble:<MAC>"     módulo Bluetooth LE con UART: Nordic UART (nRF, micro:bit, ESP32 NUS) o tipo HM-10/JDY (servicio FFE0, característica FFE1).
  *                   No hace falta emparejar: serialList { scan: true } busca los que estén cerca (≈3 s) y los añade a la lista. `baud` se ignora.
  */
-class SerialBridge(private val ctx: Context, private val host: VspkHost) {
+class SerialBridge(private val ctx: Context, private val host: SpkuiHost) {
 
     private interface Conn {
         /** lee lo que haya (hasta ~50 ms); 0 si no hay nada; -1 si se cerró */
@@ -133,7 +133,7 @@ class SerialBridge(private val ctx: Context, private val host: VspkHost) {
         val id = next.getAndIncrement()
         val e = Entry(conn)
         ports[id] = e
-        Thread({ pump(id, e) }, "vspk-serial-$id").apply { isDaemon = true; start() }
+        Thread({ pump(id, e) }, "spkui-serial-$id").apply { isDaemon = true; start() }
         return id
     }
 
@@ -143,7 +143,7 @@ class SerialBridge(private val ctx: Context, private val host: VspkHost) {
         val drv = UsbSerialProber.getDefaultProber().probeDevice(dev) ?: throw IOException("serial: dispositivo USB sin driver serie conocido")
         if (!um.hasPermission(dev)) {
             val fut = CompletableFuture<Boolean>()
-            val action = "dev.spork.vspk.USB_PERMISSION"
+            val action = "dev.spork.spkui.USB_PERMISSION"
             val rx = object : BroadcastReceiver() {
                 override fun onReceive(c: Context?, i: Intent?) { fut.complete(i?.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false) == true) }
             }
@@ -332,7 +332,7 @@ class SerialBridge(private val ctx: Context, private val host: VspkHost) {
     // ── lectura: una línea por mensaje; una línea sin terminar sale tras 150 ms de silencio (igual que serial.rs) ──
 
     private fun emit(id: Long, k: String, line: String) {
-        host.evalJs("window.postMessage({__vspk_serial:$id,k:\"$k\",line:${JSONObject.quote(line)}},'*')")
+        host.evalJs("window.postMessage({__spkui_serial:$id,k:\"$k\",line:${JSONObject.quote(line)}},'*')")
     }
 
     private fun pump(id: Long, e: Entry) {
@@ -359,7 +359,7 @@ class SerialBridge(private val ctx: Context, private val host: VspkHost) {
         } finally {
             e.conn.close()
             ports.remove(id)
-            host.evalJs("window.postMessage({__vspk_serial:$id,k:\"close\"},'*')")
+            host.evalJs("window.postMessage({__spkui_serial:$id,k:\"close\"},'*')")
         }
     }
 

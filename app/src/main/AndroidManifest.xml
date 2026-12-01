@@ -24,10 +24,10 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_vspk"
+        android:icon="@drawable/ic_spkui"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Vspk"
+        android:theme="@style/Theme.Spkui"
         android:usesCleartextTraffic="true">
 
         <!-- Lanzador: lista de apps instaladas + abrir .wsk -->
@@ -58,6 +58,10 @@
                 <data android:pathPattern=".*\\..*\\.htv" />
                 <data android:pathPattern=".*\\.spk" />
                 <data android:pathPattern=".*\\..*\\.spk" />
+                <data android:pathPattern=".*\\.py" />
+                <data android:pathPattern=".*\\..*\\.py" />
+                <data android:pathPattern=".*\\.lua" />
+                <data android:pathPattern=".*\\..*\\.lua" />
             </intent-filter>
         </activity>
 
@@ -66,7 +70,7 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- Una "ventana" vspk: una app .wsk en un WebView. Cada app, su propia tarea en Recientes. -->
+        <!-- Una "ventana" spkui: una app .wsk en un WebView. Cada app, su propia tarea en Recientes. -->
         <activity
             android:name=".AppActivity"
             android:exported="false"

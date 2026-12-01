@@ -1,8 +1,8 @@
-window.__vspk_platform = 'android';
+window.__spkui_platform = 'android';
 
 // ── Puerto del servidor HTTP IPC ─────────────────────────────────────────────
-window.__vspk_ipc_port = __IPC_PORT__;
-window.__vspk_ws_port  = __WS_PORT__;
+window.__spkui_ipc_port = __IPC_PORT__;
+window.__spkui_ws_port  = __WS_PORT__;
 
 // ── Dialogs — diferido hasta que el DOM esté listo ───────────────────────────
 (function() {
@@ -16,9 +16,9 @@ window.__vspk_ws_port  = __WS_PORT__;
   }
 })();
 
-// ── API nativa vspk ──────────────────────────────────────────────────────────
+// ── API nativa spkui ──────────────────────────────────────────────────────────
 //
-// __vspk.invoke(cmd, args?) → Promise<result>
+// __spkui.invoke(cmd, args?) → Promise<result>
 //
 //   IPC bidireccional real: POST http://127.0.0.1:<puerto>/invoke
 //   La respuesta llega directamente en el await — sin postMessage de vuelta,
@@ -28,12 +28,12 @@ window.__vspk_ws_port  = __WS_PORT__;
 //             watch, watchStop, fetch, env, readFile, writeFile, readJSON, writeJSON, exists, readDir,
 //             toggleFullscreen, openDevtools, confirmClose, cancelClose, emit
 
-window.__vspk = {
+window.__spkui = {
 
     // ── Núcleo IPC — fetch() real al servidor HTTP local ─────────────────────
     invoke: function(cmd, args) {
         return fetch(
-            'http://127.0.0.1:' + window.__vspk_ipc_port + '/invoke',
+            'http://127.0.0.1:' + window.__spkui_ipc_port + '/invoke',
             {
                 method:  'POST',
                 headers: { 'Content-Type': 'application/json; charset=utf-8' },
@@ -48,17 +48,17 @@ window.__vspk = {
     },
 
     // ── Aliases de conveniencia ───────────────────────────────────────────────
-    setTitle:     function(t)            { return __vspk.invoke('setTitle',      { value: t }); },
-    close:        function()             { return __vspk.invoke('close'); },
-    notify:       function(title, body)  { return __vspk.invoke('notify',        { title: title, body: body }); },
-    wifiScan:     function()             { return __vspk.invoke('wifiScan'); },
-    ping:         function(host, timeout) { return __vspk.invoke('ping', { host: host, timeout: timeout || 2000 }); },
-    confirmClose: function()             { return __vspk.invoke('confirmClose'); },
-    cancelClose:  function()             { return __vspk.invoke('cancelClose'); },
+    setTitle:     function(t)            { return __spkui.invoke('setTitle',      { value: t }); },
+    close:        function()             { return __spkui.invoke('close'); },
+    notify:       function(title, body)  { return __spkui.invoke('notify',        { title: title, body: body }); },
+    wifiScan:     function()             { return __spkui.invoke('wifiScan'); },
+    ping:         function(host, timeout) { return __spkui.invoke('ping', { host: host, timeout: timeout || 2000 }); },
+    confirmClose: function()             { return __spkui.invoke('confirmClose'); },
+    cancelClose:  function()             { return __spkui.invoke('cancelClose'); },
 
     clipboard: {
-        write: function(text) { return __vspk.invoke('clipboardWrite', { text: text }); },
-        read:  function()     { return __vspk.invoke('clipboardRead'); },
+        write: function(text) { return __spkui.invoke('clipboardWrite', { text: text }); },
+        read:  function()     { return __spkui.invoke('clipboardRead'); },
     },
 
     // fetch nativo sin restricciones CORS
@@ -75,35 +75,35 @@ window.__vspk = {
         if (opts.body != null) {
             args.body = typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body);
         }
-        return __vspk.invoke('fetch', args);
+        return __spkui.invoke('fetch', args);
     },
 
-    dialog:    function(opts)                { return __vspk.invoke('dialog',    opts); },
-    watchStop: function(id)                  { return __vspk.invoke('watchStop', { watchId: id }); },
-    env:       function(key)                 { return __vspk.invoke('env',       key ? { key: key } : {}); },
-    readFile:  function(path, enc)           { return __vspk.invoke('readFile',  { path: path, encoding: enc || 'utf8' }); },
-    writeFile: function(path, data, enc)     { return __vspk.invoke('writeFile', { path: path, data: data, encoding: enc || 'utf8' }); },
-    writeJSON: function(path, obj, pretty)   { return __vspk.invoke('writeFile', { path: path, data: JSON.stringify(obj, null, pretty ? 2 : 0), encoding: 'utf8' }); },
-    readJSON:  function(path)                { return __vspk.invoke('readFile',  { path: path, encoding: 'utf8' }).then(function (t) { return JSON.parse(t); }); },
-    exists:    function(path)                { return __vspk.invoke('exists',    { path: path }); },
+    dialog:    function(opts)                { return __spkui.invoke('dialog',    opts); },
+    watchStop: function(id)                  { return __spkui.invoke('watchStop', { watchId: id }); },
+    env:       function(key)                 { return __spkui.invoke('env',       key ? { key: key } : {}); },
+    readFile:  function(path, enc)           { return __spkui.invoke('readFile',  { path: path, encoding: enc || 'utf8' }); },
+    writeFile: function(path, data, enc)     { return __spkui.invoke('writeFile', { path: path, data: data, encoding: enc || 'utf8' }); },
+    writeJSON: function(path, obj, pretty)   { return __spkui.invoke('writeFile', { path: path, data: JSON.stringify(obj, null, pretty ? 2 : 0), encoding: 'utf8' }); },
+    readJSON:  function(path)                { return __spkui.invoke('readFile',  { path: path, encoding: 'utf8' }).then(function (t) { return JSON.parse(t); }); },
+    exists:    function(path)                { return __spkui.invoke('exists',    { path: path }); },
     // SQLite (una base por nombre, en la carpeta de datos de la app). Una sentencia por llamada.
     // params: null | número | texto | bool | { $blob: base64 }
     sql: {
-        open:  function(name)            { return __vspk.invoke('sqlOpen',  { name: name }); },
-        exec:  function(db, sql, params) { return __vspk.invoke('sqlExec',  { db: db, sql: sql, params: params || [] }); },
-        query: function(db, sql, params) { return __vspk.invoke('sqlQuery', { db: db, sql: sql, params: params || [] }); },
-        close: function(db)              { return __vspk.invoke('sqlClose', { db: db }); },
-        ping:  function()                { return __vspk.invoke('sqlPing',  {}); }
+        open:  function(name)            { return __spkui.invoke('sqlOpen',  { name: name }); },
+        exec:  function(db, sql, params) { return __spkui.invoke('sqlExec',  { db: db, sql: sql, params: params || [] }); },
+        query: function(db, sql, params) { return __spkui.invoke('sqlQuery', { db: db, sql: sql, params: params || [] }); },
+        close: function(db)              { return __spkui.invoke('sqlClose', { db: db }); },
+        ping:  function()                { return __spkui.invoke('sqlPing',  {}); }
     },
-    readDir:   function(path)                { return __vspk.invoke('readDir',   { path: path }); },
-    emit:      function(event, payload)      { return __vspk.invoke('emit',      { event: event, payload: payload }); },
+    readDir:   function(path)                { return __spkui.invoke('readDir',   { path: path }); },
+    emit:      function(event, payload)      { return __spkui.invoke('emit',      { event: event, payload: payload }); },
 
     // watch: push desde Rust — sigue usando postMessage porque es un evento async
     // que Rust emite cuando el archivo cambia, no una respuesta a una petición.
     watch: function(path, cb) {
-        var id = ++window.__vspk._cbId;
-        window.__vspk._cbs[id] = cb;
-        __vspk.invoke('watch', { path: path, __cb: id });
+        var id = ++window.__spkui._cbId;
+        window.__spkui._cbs[id] = cb;
+        __spkui.invoke('watch', { path: path, __cb: id });
         return id;
     },
 
@@ -117,39 +117,39 @@ window.addEventListener('message', function(e) {
     var d = e.data;
 
     // Notificación de cambio de archivo (watch)
-    if (d && d.__vspk_reply != null) {
-        var cb = window.__vspk._cbs[d.__vspk_reply];
+    if (d && d.__spkui_reply != null) {
+        var cb = window.__spkui._cbs[d.__spkui_reply];
         if (cb) {
-            if (!d.__watch_keep) delete window.__vspk._cbs[d.__vspk_reply];
+            if (!d.__watch_keep) delete window.__spkui._cbs[d.__spkui_reply];
             cb(d.result);
         }
     }
 
     // on_close: confirm — Rust pide permiso para cerrar
-    if (d && d.__vspk_wm === 'closeRequested') {
-        window.dispatchEvent(new CustomEvent('vspk:closeRequested'));
+    if (d && d.__spkui_wm === 'closeRequested') {
+        window.dispatchEvent(new CustomEvent('spkui:closeRequested'));
     }
 });
 
 // ── WebSocket — canal bidireccional con procesos externos ────────────────────
-// window.__vspk_ws_port contiene el puerto del servidor WS de vspk.
-// __vspk.ws() devuelve una Promise<WebSocket> ya conectado.
+// window.__spkui_ws_port contiene el puerto del servidor WS de spkui.
+// __spkui.ws() devuelve una Promise<WebSocket> ya conectado.
 // Uso:
-//   const ws = await __vspk.ws();
+//   const ws = await __spkui.ws();
 //   ws.send(JSON.stringify({ cmd: 'eval', js: 'alert("hola")' }));
 //   ws.onmessage = e => console.log(JSON.parse(e.data));
 (function() {
     var _ws = null;
     var _pending = [];
 
-    window.__vspk.ws = function() {
+    window.__spkui.ws = function() {
         return new Promise(function(resolve, reject) {
             if (_ws && _ws.readyState === 1) { resolve(_ws); return; }
             if (_ws && _ws.readyState === 0) {
                 _pending.push({ resolve: resolve, reject: reject });
                 return;
             }
-            _ws = new WebSocket('ws://127.0.0.1:' + window.__vspk_ws_port);
+            _ws = new WebSocket('ws://127.0.0.1:' + window.__spkui_ws_port);
             _pending.push({ resolve: resolve, reject: reject });
             _ws.onopen  = function() {
                 _pending.forEach(function(p) { p.resolve(_ws); });
@@ -164,9 +164,9 @@ window.addEventListener('message', function(e) {
         });
     };
 
-    // Shorthand: __vspk.wsSend(msg) — conecta si no está conectado
-    window.__vspk.wsSend = function(msg) {
-        return window.__vspk.ws().then(function(ws) {
+    // Shorthand: __spkui.wsSend(msg) — conecta si no está conectado
+    window.__spkui.wsSend = function(msg) {
+        return window.__spkui.ws().then(function(ws) {
             ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg));
         });
     };
@@ -176,10 +176,10 @@ window.addEventListener('message', function(e) {
 document.addEventListener('keydown', function(e) {
     if (e.key === 'F11') {
         e.preventDefault();
-        __vspk.invoke('toggleFullscreen');
+        __spkui.invoke('toggleFullscreen');
     }
     if (e.key === 'F12') {
         e.preventDefault();
-        __vspk.invoke('openDevtools');
+        __spkui.invoke('openDevtools');
     }
 });

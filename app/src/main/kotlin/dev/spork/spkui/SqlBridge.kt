@@ -1,4 +1,4 @@
-package dev.spork.vspk
+package dev.spork.spkui
 
 import android.database.Cursor
 import android.database.sqlite.SQLiteCursor
@@ -14,7 +14,7 @@ import java.io.IOException
 private val BLOB_KEY = Char(36) + "blob"   // Char(36) = dolar
 
 /**
- * Puente SQLite de vspk-android. Mismo contrato que sql.rs en vspk (escritorio):
+ * Puente SQLite de spkui-android. Mismo contrato que sql.rs en spkui (escritorio):
  *
  *   sqlOpen  { name }              -> { db, path }   abre/crea <dataDir>/<name>.db
  *   sqlExec  { db, sql, params? }  -> { changes, lastId }
@@ -24,7 +24,7 @@ private val BLOB_KEY = Char(36) + "blob"   // Char(36) = dolar
  * Tipos JSON: null, entero, real, texto, bool (-> 0/1) y bytes como { "$blob": "<base64>" }
  * (parámetros y resultados). Una sentencia por llamada; los parámetros van siempre aparte (?).
  * Usa el SQLite del sistema (sin dependencias nuevas). Sin WAL a propósito: un único .db copiable
- * entre vspk y vspk-android.
+ * entre spkui y spkui-android.
  */
 class SqlBridge(private val dir: File) {
     private var next = 1L
