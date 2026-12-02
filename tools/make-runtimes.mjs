@@ -1,5 +1,5 @@
-// Copia los runtimes de lenguajes (offline) a los assets de la app: Python (Pyodide) y Lua (wasmoon).
-//   cd tools && npm i pyodide@314.0.8 wasmoon && node make-runtimes.mjs [../../spkui]
+// Copia los runtimes de lenguajes (offline) a los assets de la app: Python (Pyodide, experimental).
+//   cd tools && npm i pyodide@314.0.8 && node make-runtimes.mjs [../../spkui]
 // ui.py y ui.js (capa spkui.ui) se copian del repo spkui; spkui_py.js, spkui.lua… ya están en assets/.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,10 +21,5 @@ copy(path.join(spkui, 'python/src/spkui/ui.py'), path.join(py, 'py/spkui/ui.py')
 copy(path.join(spkui, 'c/ui/ui.js'), path.join(py, 'ui.js'));
 const pv = JSON.parse(fs.readFileSync(nm('pyodide/package.json'), 'utf8')).version;
 
-// Lua
-need(nm('wasmoon'), 'npm i wasmoon');
-copy(nm('wasmoon/dist/index.js'), path.join(assets, 'lua/wasmoon.js'));
-copy(nm('wasmoon/dist/glue.wasm'), path.join(assets, 'lua/glue.wasm'));
-
 const mb = (d) => fs.readdirSync(d).filter((f) => fs.statSync(path.join(d, f)).isFile()).reduce((n, f) => n + fs.statSync(path.join(d, f)).size, 0) / 1048576;
-console.log(`Pyodide ${pv}: ${mb(py).toFixed(1)} MB · wasmoon: ${mb(path.join(assets, 'lua')).toFixed(1)} MB`);
+console.log(`Pyodide ${pv}: ${mb(py).toFixed(1)} MB`);

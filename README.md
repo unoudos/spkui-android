@@ -99,9 +99,11 @@ Limitaciones: sin minificado (los bloques `ts{}` sí se transpilan con sucrase),
 - Librerías JS: `assets/x.js` + `import "js=x.js"` (sin conexión) o `import "cdn=paquete@versión"` (necesita internet).
 - Pendiente: exportar a `.wsk`, autocompletado, errores con línea para `.htv`.
 
-## Python y Lua dentro de la app (Pyodide / wasmoon)
+## Python dentro de la app (Pyodide) — EXPERIMENTAL
 
-Un `.py` o un `.lua` (suelto o como `app.py` / `main.py` / `app.lua` dentro de un `.wsk`) se ejecuta **en el propio WebView**,
+> **Experimental.** Funciona, pero no es parte del contrato estable de spkui y puede cambiar. Lua se retiró (dic 2026).
+
+Un `.py` (suelto o como `app.py` / `main.py` dentro de un `.wsk`) se ejecuta **en el propio WebView**,
 sin compilar nada ni instalar nada en el móvil, y con el **mismo módulo `spkui`** que en el PC:
 
 ```python
@@ -113,17 +115,17 @@ spkui.run("<button onclick=\"spkui_emit('clic', {})\">+1</button>", title="Demo"
 `examples/contador.py` es el `python/examples/contador.py` de spkui **sin cambios**; `spkui.ui` (widgets) también funciona.
 
 ```
-.py / .lua ──► bootstrap (pybootstrap.html / luabootstrap.html) ──► Pyodide (CPython en WASM) / wasmoon (Lua 5.4 en WASM)
-                    │                                                     │  import spkui  (assets/pyodide/py/spkui, assets/lua/spkui.lua)
+.py ──► bootstrap (pybootstrap.html) ──► Pyodide (CPython en WASM)
+                    │                          │  import spkui  (assets/pyodide/py/spkui)
                     └── spkui_host.js: spkui.run(html) = iframe a pantalla completa; spkui_emit ↔ on_message; eval = iframe.eval
 ```
 
-Todo es offline (assets/pyodide ≈ 13 MB, assets/lua ≈ 0,4 MB). Regenerar los runtimes: en `tools/`, `npm i pyodide@314.0.8 wasmoon && node make-runtimes.mjs`.
+Todo es offline (assets/pyodide ≈ 13 MB). Regenerar el runtime: en `tools/`, `npm i pyodide@314.0.8 && node make-runtimes.mjs`.
 
-Diferencias con el escritorio (Python/Lua no tienen hilos ni bucle propio aquí):
+Diferencias con el escritorio (Python no tiene hilos ni bucle propio aquí):
 - `run()` **no bloquea**: abre la ventana y vuelve (0). Los manejadores de `on_message` siguen vivos mientras la app esté abierta.
 - Sin `input()`/stdin. `print()` sale en un panel de registro mientras no haya ventana (un script sin `run()` es una app de consola).
 - `flags`, `width`, `height`, `base_dir` se aceptan y se ignoran; `spkui.open()` no existe.
 - Nativo del móvil desde Python: `import js; js.__spkui.readFile("x.txt")` (devuelve una promesa de JS).
 - Paquetes de Pyodide (numpy…): `pyodide.loadPackage` los baja de internet; para ir offline hay que meter las wheels en `assets/pyodide/`.
-- Pendiente: el editor integrado todavía no abre `.py`/`.lua`.
+- Pendiente: el editor integrado todavía no abre `.py`.

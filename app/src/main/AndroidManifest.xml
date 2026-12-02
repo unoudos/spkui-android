@@ -60,8 +60,6 @@
                 <data android:pathPattern=".*\\..*\\.spk" />
                 <data android:pathPattern=".*\\.py" />
                 <data android:pathPattern=".*\\..*\\.py" />
-                <data android:pathPattern=".*\\.lua" />
-                <data android:pathPattern=".*\\..*\\.lua" />
             </intent-filter>
         </activity>
 

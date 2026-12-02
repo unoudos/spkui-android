@@ -1,4 +1,4 @@
-// Puente común de los runtimes de lenguajes (Python/Pyodide, Lua/fengari…) de spkui-android.
+// Puente común de los runtimes de lenguajes (Python/Pyodide, experimental) de spkui-android.
 // La "ventana" que abre spkui.run(html) es un iframe a pantalla completa de esta misma página.
 //   window.__spkhost.run(html, title)  · .eval(js) · .close() · .emit(name, json) → .deliver(name, json)
 //   window.__spkhost.log(cls, text)    · .text(url)       cls: 'out' | 'err' | 'info'

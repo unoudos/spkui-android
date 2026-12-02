@@ -46,7 +46,7 @@ class LauncherActivity : AppCompatActivity() {
             setTypeface(typeface, Typeface.BOLD)
         })
         root.addView(TextView(this).apply {
-            text = "Abre un .wsk, .htx, .htv, .spk, .py, .lua o .html para instalarlo y ejecutarlo."
+            text = "Abre un .wsk, .htx, .htv, .spk, .py (experimental) o .html para instalarlo y ejecutarlo."
             setPadding(0, dp(4), 0, dp(16))
         })
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }

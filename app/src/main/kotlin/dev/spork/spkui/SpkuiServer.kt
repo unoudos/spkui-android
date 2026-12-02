@@ -54,9 +54,7 @@ class SpkuiServer(
     override fun serve(session: IHTTPSession): Response {
         val uri = session.uri.ifEmpty { "/" }
 
-        if (session.method == Method.OPTIONS) {
-            return newFixedLengthResponse(Status.NO_CONTENT, "text/plain", "").cors()
-        }
+        // Sin preflight CORS: la página y el servidor comparten origen, y una web ajena no debe poder ni sondear /invoke.
 
         // Primera carga: ?t=<token> -> pone la cookie. Después basta la cookie.
         val firstLoad = uri == "/" && session.parameters["t"]?.firstOrNull() == token
@@ -77,7 +75,7 @@ class SpkuiServer(
         if (session.method == Method.POST && uri == "/invoke") {
             val body = readBody(session)
             val handler = ipc ?: return text(Status.NOT_FOUND, "no ipc")
-            return newFixedLengthResponse(Status.OK, "application/json", handler.handle(body)).cors()
+            return newFixedLengthResponse(Status.OK, "application/json", handler.handle(body)).noStore()
         }
 
         if (session.method == Method.POST && uri == "/__compiled") {
@@ -97,8 +95,8 @@ class SpkuiServer(
         }
         if (uri.startsWith("/__fs/")) return fs(session, uri)
 
-        // Lenguajes en el WebView, todo offline desde assets: /__pyodide/* (Python) y /__lua/* (Lua)
-        val lang = Regex("^/__(pyodide|lua)/(.+)$").find(uri)
+        // Lenguajes en el WebView, todo offline desde assets: /__pyodide/* (Python, experimental)
+        val lang = Regex("^/__(pyodide)/(.+)$").find(uri)
         if (lang != null) {
             val n = URLDecoder.decode(lang.groupValues[2], "UTF-8")
             if (n.split('/').any { it == ".." || it.isEmpty() }) return text(Status.FORBIDDEN, "forbidden")
@@ -148,7 +146,6 @@ class SpkuiServer(
                 else {
                     val page = when {
                         entry.endsWith(".py", true) -> "pybootstrap.html"
-                        entry.endsWith(".lua", true) -> "luabootstrap.html"
                         else -> "bootstrap.html"
                     }
                     val b = ctx.assets.open(page).bufferedReader().use { it.readText() }
