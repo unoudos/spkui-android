@@ -99,7 +99,7 @@ Limitaciones: sin minificado (los bloques `ts{}` sí se transpilan con sucrase),
 - Librerías JS: `assets/x.js` + `import "js=x.js"` (sin conexión) o `import "cdn=paquete@versión"` (necesita internet).
 - Pendiente: exportar a `.wsk`, autocompletado, errores con línea para `.htv`.
 
-## Python y Lua dentro de la app (Pyodide / fengari)
+## Python y Lua dentro de la app (Pyodide / wasmoon)
 
 Un `.py` o un `.lua` (suelto o como `app.py` / `main.py` / `app.lua` dentro de un `.wsk`) se ejecuta **en el propio WebView**,
 sin compilar nada ni instalar nada en el móvil, y con el **mismo módulo `spkui`** que en el PC:
@@ -113,12 +113,12 @@ spkui.run("<button onclick=\"spkui_emit('clic', {})\">+1</button>", title="Demo"
 `examples/contador.py` es el `python/examples/contador.py` de spkui **sin cambios**; `spkui.ui` (widgets) también funciona.
 
 ```
-.py / .lua ──► bootstrap (pybootstrap.html / luabootstrap.html) ──► Pyodide (CPython en WASM) / fengari (Lua en JS)
+.py / .lua ──► bootstrap (pybootstrap.html / luabootstrap.html) ──► Pyodide (CPython en WASM) / wasmoon (Lua 5.4 en WASM)
                     │                                                     │  import spkui  (assets/pyodide/py/spkui, assets/lua/spkui.lua)
                     └── spkui_host.js: spkui.run(html) = iframe a pantalla completa; spkui_emit ↔ on_message; eval = iframe.eval
 ```
 
-Todo es offline (assets/pyodide ≈ 13 MB, assets/lua ≈ 0,2 MB). Regenerar los runtimes: en `tools/`, `npm i pyodide@314.0.8 fengari-web && node make-runtimes.mjs`.
+Todo es offline (assets/pyodide ≈ 13 MB, assets/lua ≈ 0,4 MB). Regenerar los runtimes: en `tools/`, `npm i pyodide@314.0.8 wasmoon && node make-runtimes.mjs`.
 
 Diferencias con el escritorio (Python/Lua no tienen hilos ni bucle propio aquí):
 - `run()` **no bloquea**: abre la ventana y vuelve (0). Los manejadores de `on_message` siguen vivos mientras la app esté abierta.

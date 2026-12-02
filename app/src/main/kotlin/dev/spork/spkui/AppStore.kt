@@ -20,7 +20,7 @@ data class InstalledApp(val id: String, val title: String, val entry: String, va
     val isCli: Boolean get() = entry.endsWith(".htx", ignoreCase = true)
     /** Script Python: corre en el WebView con Pyodide (assets/pyodide/), con el mismo módulo `spkui` que en el PC. */
     val isPy: Boolean get() = entry.endsWith(".py", ignoreCase = true)
-    /** Script Lua: corre en el WebView con fengari (assets/lua/), con el mismo módulo `spkui`. */
+    /** Script Lua: corre en el WebView con wasmoon = Lua 5.4 en WASM (assets/lua/), con el mismo módulo `spkui`. */
     val isLua: Boolean get() = entry.endsWith(".lua", ignoreCase = true)
     /** Lenguajes que corren dentro del WebView (no se compilan con Spork ni son HTML). */
     val isScript: Boolean get() = isPy || isLua
