@@ -22,7 +22,7 @@ data class InstalledApp(val id: String, val title: String, val entry: String, va
     val isPy: Boolean get() = entry.endsWith(".py", ignoreCase = true)
     /** Lenguajes que corren dentro del WebView (solo Python, experimental) (no se compilan con Spork ni son HTML). */
     val isScript: Boolean get() = isPy
-    /** HTML con Spork en <script type="text/spork">: se sirve tal cual (el sporkc.js de assets/ lo compila en el navegador). */
+    /** HTML con Spork en <script type="text/spork">: se sirve tal cual (el sporkw.js de assets/ lo compila en el navegador). */
     val isHtml: Boolean get() = entry.endsWith(".html", ignoreCase = true) || entry.endsWith(".htm", ignoreCase = true)
 }
 
@@ -181,10 +181,10 @@ app "Mi app" {
         return InstalledApp(id, title.ifBlank { id }, entry, root)
     }
 
-    /** Plantilla .html: Spork escrito como si fuera JS dentro de <script type="text/spork"> (sporkc.js lo compila en el navegador). */
+    /** Plantilla .html: Spork escrito como si fuera JS dentro de <script type="text/spork"> (sporkw.js lo compila en el navegador). */
     private fun htmlTemplate(title: String, empty: Boolean): String {
         val body = if (empty) "" else "# Aqui va tu codigo Spork, como si fuera JS\nprint(\"hola\")\n\nfor i in 1..4 {\n    print(\"linea #{i}\")\n}\n"
-        return "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>$title</title>\n<style>\n  html, body { margin: 0; height: 100%; background: #111; }\n  #spork-console { position: fixed; inset: 0; margin: 0; padding: 12px 16px; overflow: auto; background: #111; color: #e6e6e6; font: 14px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; }\n  #spork-console:empty { display: none; }\n</style>\n</head>\n<body>\n<div id=\"app\"><pre id=\"spork-console\"></pre></div>\n<script src=\"assets/sporkc.js\"></script>\n<script type=\"text/spork\">\n$body</script>\n</body>\n</html>\n"
+        return "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>$title</title>\n<style>\n  html, body { margin: 0; height: 100%; background: #111; }\n  #spork-console { position: fixed; inset: 0; margin: 0; padding: 12px 16px; overflow: auto; background: #111; color: #e6e6e6; font: 14px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; }\n  #spork-console:empty { display: none; }\n</style>\n</head>\n<body>\n<div id=\"app\"><pre id=\"spork-console\"></pre></div>\n<script src=\"assets/sporkw.js\"></script>\n<script type=\"text/spork\">\n$body</script>\n</body>\n</html>\n"
     }
 
     fun readSource(app: InstalledApp): String = app.entryFile.readText()

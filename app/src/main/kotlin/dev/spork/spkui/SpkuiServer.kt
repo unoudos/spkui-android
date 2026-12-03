@@ -132,8 +132,9 @@ class SpkuiServer(
             "/__spkui_init.js" -> newFixedLengthResponse(Status.OK, "application/javascript; charset=utf-8", initJs)
                 .noStore()
 
-            // sporkc.js (navegador) para las apps .html con <script type="text/spork">: el de la app si lo trae, si no el de assets
-            "/assets/sporkc.js" -> if (File(appDir, "assets/sporkc.js").isFile) serveFile(session, uri) else asset("spork/sporkc.js", "application/javascript; charset=utf-8")
+            // sporkw.js (compilador de navegador) para las apps .html con <script type="text/spork">: el de la app si lo trae, si no el de assets.
+            // /assets/sporkc.js es el nombre antiguo: las apps hechas antes del cambio siguen funcionando
+            "/assets/sporkw.js", "/assets/sporkc.js" -> if (File(appDir, uri.substring(1)).isFile) serveFile(session, uri) else asset("spork/sporkw.js", "application/javascript; charset=utf-8")
 
             "/spork.css", "/spork.min.css" -> asset("spork.min.css", "text/css; charset=utf-8")
             "/spork.js", "/spork.min.js" -> asset("spork.min.js", "application/javascript; charset=utf-8")
