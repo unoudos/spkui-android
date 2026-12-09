@@ -1,0 +1,42 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compilando…</title>
+<style>
+body{margin:0;padding:16px;background:#111;color:#ddd;font:14px/1.4 monospace}
+pre{white-space:pre-wrap;word-break:break-word}.err{color:#ff7b72}
+</style></head>
+<body><pre id="log">Compilando con spork-basic…</pre>
+<script src="/__sb2js.js"></script>
+<script>
+(function () {
+  var ENTRY = "__ENTRY__";
+  var log = document.getElementById('log');
+  function fail(lines) {
+    document.title = 'Error';
+    log.textContent = '';
+    lines.forEach(function (l) { var s = document.createElement('div'); s.className = 'err'; s.textContent = l; log.appendChild(s); });
+  }
+  // lee un archivo de la app (módulos .sb junto al programa o en lib/); null si no existe
+  function read(path) {
+    var x = new XMLHttpRequest();
+    x.open('GET', '/__fs/app/' + path.split('/').map(encodeURIComponent).join('/') + '?op=read', false);
+    x.send();
+    return x.status === 200 ? x.responseText : null;
+  }
+  try {
+    var src = read(ENTRY);
+    if (src === null) return fail(['No puedo leer ' + ENTRY]);
+    var base = ENTRY.replace(/[^\/]*$/, '');
+    var r = Sb2js.build(src, {
+      kind: 'Html', min: true, title: ENTRY.replace(/^.*\//, '').replace(/\.[^.]*$/, ''),
+      loadSource: function (name) { var t = read(base + name + '.sb'); return t !== null ? t : read(base + 'lib/' + name + '.sb'); }
+    });
+    var x = new XMLHttpRequest();
+    x.open('POST', '/__compiled', false);
+    x.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
+    x.send(JSON.stringify({ html: r.code, assets: {} }));
+    if (x.status !== 200) throw new Error('el servidor rechazó el HTML compilado');
+    location.replace('/');
+  } catch (e) { fail(String(e && e.message ? e.message : e).split('\n')); }
+})();
+</script></body></html>
