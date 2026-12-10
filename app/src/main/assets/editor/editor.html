@@ -40,7 +40,7 @@ body.basic #editor .cm-selectionBackground{background:#aaaaaa !important}
 <body><div id="app">
 <div id="bar"><select id="files" title="__TITLE__"></select><button id="add">＋</button><button id="del">🗑</button><span id="state"></span>
 <button id="basic" title="Aspecto antiguo">Older</button><button id="undo">↶</button><button id="redo">↷</button><button id="run">▶ Run</button></div>
-<div id="new"><input id="newname" placeholder="libs/milib.spk" autocapitalize="off" autocomplete="off" spellcheck="false"><button id="newok">Crear</button><button id="newno">✕</button></div>
+<div id="new"><input id="newname" placeholder="milib.sb" autocapitalize="off" autocomplete="off" spellcheck="false"><button id="newok">Crear</button><button id="newno">✕</button></div>
 <div id="editor"></div>
 <div id="errs"></div>
 <div id="keys"></div>
@@ -87,6 +87,40 @@ body.basic #editor .cm-selectionBackground{background:#aaaaaa !important}
   function compiler() { return compP || (compP = __sporkShim.createCompiler(host, __sporkc_factory)); }
   var ANSI = /\x1b\[[0-9;]*m/g;
 
+  // spork-basic (.sb): se comprueba con sb2js.js (mismo compilador que usa la app al ejecutarse)
+  var sbP = null;
+  function sb2js() {
+    return sbP || (sbP = new Promise(function (ok, no) {
+      var s = document.createElement('script'); s.src = '/__sb2js.js';
+      s.onload = function () { ok(self.Sb2js); }; s.onerror = function () { no(new Error('no se pudo cargar sb2js.js')); };
+      document.head.appendChild(s);
+    }));
+  }
+  function readApp(path) {
+    if (isCur({ root: 'app', path: path })) return current;
+    var x = xhr('read', 'app', path); return x.status === 200 ? x.responseText : null;
+  }
+  function checkSb(my) {
+    sb2js().then(function (S) {
+      var list = [], base = ENTRY.replace(/[^\/]*$/, '');
+      var main = readApp(ENTRY);
+      if (main === null) { list.push({ line: 0, message: 'No puedo leer ' + ENTRY }); return list; }
+      try {
+        var stem = ENTRY.replace(/^.*\//, '').replace(/\.[^.]*$/, '');
+        var ui = readApp(base + 'assets/' + stem + '.ui.json') || readApp(base + stem + '.ui.json') || undefined;
+        S.check(main, { ui: ui, loadSource: function (n) { var t = readApp(base + n + '.sb'); return t !== null ? t : readApp(base + 'lib/' + n + '.sb'); } });
+      } catch (e) {
+        String(e && e.message || e).split('\n').forEach(function (m) {
+          m = m.replace(/^Error [^:]*: /, '').trim();
+          if (!m || /^\d+ error\(es\)/.test(m)) return;
+          var mm = /^línea (\d+)(?!\d| de)/.exec(m);
+          list.push({ line: mm ? +mm[1] : 0, message: m.replace(/^línea \d+: /, '') });
+        });
+      }
+      return list;
+    }).then(function (list) { if (my === seq) showErrors(list); }, function (e) { if (my === seq) showErrors([{ line: 0, message: String(e && e.message || e) }]); });
+  }
+
   function showErrors(list) {
     errsEl.innerHTML = '';
     list.forEach(function (e) {
@@ -102,6 +136,7 @@ body.basic #editor .cm-selectionBackground{background:#aaaaaa !important}
   var seq = 0;
   function check() {
     var my = ++seq, text = ed.text(); current = text;
+    if (/\.sb$/i.test(FILE) || /\.sb$/i.test(ENTRY)) { checkSb(my); return; }
     if (/\.html?$/i.test(FILE)) { showErrors([]); return; }   // un .html con <script type="text/spork"> se ejecuta tal cual: no hay nada que compilar aqui
     compiler().then(function (c) {
       var list = [];
@@ -159,12 +194,12 @@ body.basic #editor .cm-selectionBackground{background:#aaaaaa !important}
   listFiles().then(function () { return open(ENTRY); });
 
   // nuevo archivo: "libs/x.spk" (de esta app), "assets/x.js" (JS para import "js=x.js"), "~libs/x.spk" (compartida)
-  var TPL = { spk: '# librería Spork — úsala con: import "NOMBRE"\n\ndef hola(nombre) {\n  "Hola, " + nombre + "!"\n}\n', js: '// úsalo con: import "js=NOMBRE.js"\n\nfunction doble(x) { return x * 2; }\n' };
+  var TPL = { sb: '# módulo spork-basic — úsalo con: import NOMBRE\n\nfunc hola(string nombre) -> string {\n  return "Hola, " + nombre + "!"\n}\n', spk: '# librería Spork — úsala con: import "NOMBRE"\n\ndef hola(nombre) {\n  "Hola, " + nombre + "!"\n}\n', js: '// úsalo con: import "js=NOMBRE.js"\n\nfunction doble(x) { return x * 2; }\n' };
   $('add').onclick = function () { $('new').style.display = 'flex'; $('newname').value = ''; $('newname').focus(); };
   $('newno').onclick = function () { $('new').style.display = 'none'; };
   $('newok').onclick = function () {
     var n = $('newname').value.trim().replace(/^\/+/, ''); if (!n) return;
-    if (!/\.[a-z]+$/i.test(n)) n += '.spk';
+    if (!/\.[a-z]+$/i.test(n)) n += '.sb';
     var ext = n.split('.').pop().toLowerCase(), base = n.split('/').pop().replace(/\.[^.]+$/, '');
     var before = ed && !saved ? save() : Promise.resolve();
     before.then(function () {

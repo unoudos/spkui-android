@@ -128,6 +128,9 @@ class SpkuiServer(
             "/ui.js" -> asset("pyodide/ui.js", "application/javascript; charset=utf-8")   // capa spkui.ui de Python (la página la pide como "ui.js")
             "/__editor.js" -> asset("editor/editor.js", "application/javascript; charset=utf-8")
             "/__ts-strip.js" -> asset("spork/ts-strip.js", "application/javascript; charset=utf-8")
+            // HTML con <script type="text/sb">: el sb2js.js de la app si lo trae, si no el de assets
+            "/assets/sb2js.js" -> if (File(appDir, "assets/sb2js.js").isFile) serveFile(session, uri) else asset("spork/sb2js.js", "application/javascript; charset=utf-8")
+            "/__sb2js.js" -> asset("spork/sb2js.js", "application/javascript; charset=utf-8")   // compilador spork-basic en JS: Sb2js.build(src, opts)
             "/__sporkc.core.js" -> asset("spork/sporkc.core.js", "application/javascript; charset=utf-8")   // compilador sin Bun (src-web/core): SporkCore.createCompiler(host)
             "/__spkui_init.js" -> newFixedLengthResponse(Status.OK, "application/javascript; charset=utf-8", initJs)
                 .noStore()
@@ -147,6 +150,7 @@ class SpkuiServer(
                 else {
                     val page = when {
                         entry.endsWith(".py", true) -> "pybootstrap.html"
+                        entry.endsWith(".sb", true) -> "sbbootstrap.html"
                         else -> "bootstrap.html"
                     }
                     val b = ctx.assets.open(page).bufferedReader().use { it.readText() }
@@ -316,7 +320,7 @@ class SpkuiServer(
 
     private val userLibs: File get() = File(ctx.filesDir, "libs").also { it.mkdirs() }
 
-    private val editableExt = setOf("htx", "htv", "spk", "js", "ts", "css", "json", "html", "txt", "md", "csv")
+    private val editableExt = setOf("sb", "htx", "htv", "spk", "js", "ts", "css", "json", "html", "txt", "md", "csv")
 
     /** Archivo que pide el editor (?f=ruta). "~libs/x.spk" = librería compartida; el resto, dentro de la app. */
     private fun editFile(session: IHTTPSession): File? {

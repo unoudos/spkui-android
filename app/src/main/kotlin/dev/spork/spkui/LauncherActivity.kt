@@ -142,11 +142,12 @@ class LauncherActivity : AppCompatActivity() {
     private fun newScript() {
         val name = android.widget.EditText(this).apply { hint = "Nombre"; setSingleLine() }
         val group = android.widget.RadioGroup(this)
+        val rbSb = android.widget.RadioButton(this).apply { text = "spork-basic (.sb)"; id = 1004 }
         val rbHtx = android.widget.RadioButton(this).apply { text = "Consola (.htx)"; id = 1001 }
         val rbHtv = android.widget.RadioButton(this).apply { text = "Página visual (.htv)"; id = 1002 }
         val rbHtml = android.widget.RadioButton(this).apply { text = "HTML con Spork (.html)"; id = 1003 }
-        group.addView(rbHtx); group.addView(rbHtv); group.addView(rbHtml)
-        group.check(1001)
+        group.addView(rbSb); group.addView(rbHtx); group.addView(rbHtv); group.addView(rbHtml)
+        group.check(1004)
         val emptyBox = android.widget.CheckBox(this).apply { text = "Empezar vacío (sin ejemplo)" }
         val pad = dp(20)
         val box = LinearLayout(this).apply {
@@ -161,7 +162,7 @@ class LauncherActivity : AppCompatActivity() {
             .setView(box)
             .setPositiveButton("Crear") { _, _ ->
                 val t = name.text.toString().trim().ifEmpty { "mi-app" }
-                val ext = when (group.checkedRadioButtonId) { 1002 -> ".htv"; 1003 -> ".html"; else -> ".htx" }
+                val ext = when (group.checkedRadioButtonId) { 1002 -> ".htv"; 1003 -> ".html"; 1001 -> ".htx"; else -> ".sb" }
                 val app = AppStore.createBlank(this, t, ext, emptyBox.isChecked)
                 refresh()
                 startActivity(EditorActivity.intent(this, app.id))

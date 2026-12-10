@@ -119,7 +119,7 @@ class AppActivity : AppCompatActivity(), SpkuiHost {
         if (cfg.title == "spkui") cfg.title = app.title
 
         // .htx y código Spork sin compilar: se compila en el dispositivo (sporkc.core.js dentro del WebView)
-        val html: String? = if (cfg.url == null && app.isHtml) src else if (cfg.url == null && !app.isCli && !app.isScript) Htv.htmlBody(src) else null
+        val html: String? = if (cfg.url == null && app.isHtml) src else if (cfg.url == null && !app.isCli && !app.isScript && !app.isSb) Htv.htmlBody(src) else null
 
         applyWindowConfig(app)
 

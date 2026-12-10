@@ -27,7 +27,11 @@ pre{white-space:pre-wrap;word-break:break-word}.err{color:#ff7b72}
     var src = read(ENTRY);
     if (src === null) return fail(['No puedo leer ' + ENTRY]);
     var base = ENTRY.replace(/[^\/]*$/, '');
+    // el diseño del formulario de Spork Studio, si lo hay
+    var stem = ENTRY.replace(/^.*\//, '').replace(/\.[^.]*$/, '');
+    var ui = read(base + 'assets/' + stem + '.ui.json') || read(base + stem + '.ui.json') || undefined;
     var r = Sb2js.build(src, {
+      ui: ui,
       kind: 'Html', min: true, title: ENTRY.replace(/^.*\//, '').replace(/\.[^.]*$/, ''),
       loadSource: function (name) { var t = read(base + name + '.sb'); return t !== null ? t : read(base + 'lib/' + name + '.sb'); }
     });
